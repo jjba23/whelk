@@ -58,7 +58,6 @@
                scheme-module
                wifi-module
                bluetooth-module
-               notifications-module
                tray-module
                mpris-module
                media-controls-module

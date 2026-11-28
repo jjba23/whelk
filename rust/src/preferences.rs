@@ -27,8 +27,9 @@ use gtk4 as gtk;
 use crate::bar::{BarSettings, Edge, Layer};
 use crate::command;
 use crate::launcherkeys::LauncherKeys;
-use crate::nightlight;
-use crate::settings::SchemeValue;
+use crate::settings::{
+    MAX_TEMPERATURE, MIN_TEMPERATURE, NightLightMode, NightLightSettings, SchemeValue,
+};
 use crate::sources;
 use crate::style;
 use flit::style::LauncherSettings;
@@ -273,7 +274,7 @@ pub struct Callbacks {
 pub struct Snapshot {
     pub bar: BarSettings,
     pub launcher: LauncherSettings,
-    pub night_light: nightlight::Config,
+    pub night_light: NightLightSettings,
     pub themes: Vec<String>,
 }
 
@@ -284,7 +285,7 @@ impl Snapshot {
         Self {
             bar: BarSettings::default(),
             launcher: LauncherSettings::default(),
-            night_light: nightlight::Config::default(),
+            night_light: NightLightSettings::default(),
             themes: Vec::new(),
         }
     }
@@ -905,7 +906,6 @@ fn build_ui(state: &Rc<State>, host: &gtk::Box) {
     build_bar_page(state, &stack);
     build_theme_page(state, &stack);
     build_night_light_page(state, &stack);
-    build_notifications_page(state, &stack);
     build_wifi_page(state, &stack);
     build_menu_page(state, &stack);
     build_modules_page(state, &stack);
@@ -1257,8 +1257,8 @@ fn build_night_light_page(state: &Rc<State>, stack: &gtk::Stack) {
     let light = state.snapshot.borrow().night_light.clone();
     let filter = card_new(
         "A warmer white point",
-        "The display server changes the gamma table itself, so every window, video and the bar \
-         are warmed together.  Lower kelvin is warmer.",
+        "Dusk warms the whole output, so every window, video and the bar are warmed together.  \
+         Lower kelvin is warmer.",
     );
 
     body.append(&filter);
@@ -1279,10 +1279,7 @@ fn build_night_light_page(state: &Rc<State>, stack: &gtk::Stack) {
         Some("The white point in kelvin; 6500 K is neutral."),
         "night-light-temperature",
         i64::from(light.temperature),
-        (
-            i64::from(nightlight::MIN_TEMPERATURE),
-            i64::from(nightlight::MAX_TEMPERATURE),
-        ),
+        (i64::from(MIN_TEMPERATURE), i64::from(MAX_TEMPERATURE)),
     );
 
     // A slider-sized step is what a person actually adjusts; typing still
@@ -1297,15 +1294,12 @@ fn build_night_light_page(state: &Rc<State>, stack: &gtk::Stack) {
         &["Scheduled", "Always on"],
         &["schedule", "always"],
         match light.mode {
-            nightlight::Mode::Always => "always",
-            nightlight::Mode::Scheduled => "schedule",
+            NightLightMode::Always => "always",
+            NightLightMode::Scheduled => "schedule",
         },
     );
 
-    let when = card_new(
-        "When",
-        "The window the filter follows and the fade at each end.",
-    );
+    let when = card_new("When", "The window Dusk follows and the fade at each end.");
 
     body.append(&when);
     row_clock(
@@ -1336,37 +1330,6 @@ fn build_night_light_page(state: &Rc<State>, stack: &gtk::Stack) {
     card_note(
         &when,
         "A window whose start and end are the same minute means all day.",
-    );
-}
-
-fn build_notifications_page(state: &Rc<State>, stack: &gtk::Stack) {
-    let body = page(stack, "notifications", "Notifications");
-    let bell = card_new(
-        "The bar's bell",
-        "How the notification service appears on the bar.",
-    );
-    let show_count = state
-        .snapshot
-        .borrow()
-        .bar
-        .module("notifications")
-        .and_then(|spec| spec.text("format"))
-        .is_some_and(|format| format.contains("{count}"));
-
-    body.append(&bell);
-    row_switch(
-        state,
-        &bell,
-        "Show the notification count",
-        Some("Draw the number of waiting notifications beside the bell."),
-        "notifications-show-count?",
-        show_count,
-        Some(("notifications", "notification")),
-    );
-    card_note(
-        &bell,
-        "Do Not Disturb and the notification centre are available from the bar's bell and the \
-         shell menu; this page controls the reading at rest.",
     );
 }
 

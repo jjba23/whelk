@@ -43,7 +43,7 @@
       (when with-cpu?
         (display "                   (cpu-module)\n" port))
       (display "                   (wifi-module #:show-ssid? #f #:interval 5)\n" port)
-      (display "                   (notifications-module #:format \"{icon}\")\n" port)
+      (display "                   (clipboard-module)\n" port)
       (display "                   (menu-module #:shortcuts? #t #:app-name? #t\n" port)
       (display "                                #:accelerator-style 'cua)\n" port)
       (display "                   (tray-module #:max-items 6)\n" port)
@@ -115,7 +115,6 @@
 (save-preference! config-path 'bar-edge 'bottom)
 (save-preference! config-path 'wifi-show-ssid? #t)
 (save-preference! config-path 'wifi-interval 2)
-(save-preference! config-path 'notifications-show-count? #t)
 (save-preference! config-path 'menu-shortcuts? #f)
 (save-preference! config-path 'menu-accelerator-style 'emacs)
 (save-preference! config-path 'tray-max-items 9)
@@ -165,7 +164,7 @@
                (map car (bar->alist (bar #:name 'probe)))))
 (check "an applied bar keeps its module lists"
        (equal? (map shell-module-kind (bar-config-modules-right applied))
-               '(wifi notifications menu tray clock clock)))
+               '(wifi clipboard menu tray clock clock)))
 (check "an applied bar does not move its launcher geometry"
        (and (= (bar-config-launcher-width applied) 740)
             (= (bar-config-launcher-font-scale applied) 130)))
@@ -205,9 +204,6 @@
        (eq? (module-option (module-by-kind applied 'wifi) 'show-ssid?) #t))
 (check "Wi-Fi interval is overridden"
        (= (module-option (module-by-kind applied 'wifi) 'interval) 2))
-(check "the notification count is overridden"
-       (equal? (module-option (module-by-kind applied 'notifications) 'format)
-               "{icon} {count}"))
 (check "menu shortcuts are overridden"
        (eq? (module-option (module-by-kind applied 'menu) 'shortcuts?) #f))
 (check "menu accelerator style is overridden"
@@ -307,8 +303,7 @@
               (equal? (bar-config-background restored)
                       (assq-ref gloss 'background)))))
 (check "reset restores the settings reading"
-       (equal? (module-option (module-by-kind restored 'notifications) 'format)
-               "{icon}"))
+       (eq? (module-option (module-by-kind restored 'wifi) 'show-ssid?) #f))
 (check "reset restores the clock format"
        (equal? (module-option (module-by-kind restored 'clock) 'format)
                "%H:%M"))

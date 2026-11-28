@@ -1,26 +1,17 @@
 #+title: Wallpaper
-#+subtitle: a background the shell owns, a menu for it and a picker
+#+subtitle: the Scheme policy and the separate Mural program
 #+author: Josep Jesus Bigorra Algaba
 #+options: toc:nil num:nil
 
-whelk can draw the desktop background itself: one =wlr-layer-shell= surface at
-the background layer per monitor, with a picture or a looping video, a
-transition when the picture changes, optional slow Ken Burns motion, and a
-timer that walks a directory every so many minutes.
+The desktop background is drawn by a separate program: [[https://github.com/jjba23/mural][Mural]].  WheLK translates
+=(wallpaper-settings ...)= into Mural's command line, starts Mural with the
+shell, and restarts it when the policy changes.  No wallpaper code, image
+decoder or layer-shell background surface is linked into WheLK.
 
-The collection is reachable three ways, and none of them leaves whelk: a right
-click on an empty desktop opens a card of thumbnails where the pointer is, the
-bar's =(wallpaper-module)= opens the same card under the reading, and a click on
-a thumbnail applies it.  A collection too big for the card's four by three has a
-*Browse all* row that hands it to the overlay picker,
-=whelk --wallpaper-picker=, which starts as a compact card in the centre of the
-screen and expands to nearly the whole monitor.  The bar never prints the
-collection's details; the pictures are one click away instead.
-
-The engine is off unless a configuration turns it on, so a shell that never
-mentions it leaves the compositor's own background alone.  The menu still works
-with the engine off -- it says so in the card -- because a background whelk is
-not drawing is still a background a click can land on.
+Mural is off unless the configuration turns it on, so a shell that never
+mentions it leaves the compositor's own background alone.  It is found through
+=MURAL_BIN=, beside the whelk executable, or on =PATH=.  When it is absent,
+WheLK logs one line and keeps running.
 
 * The settings
 
@@ -37,10 +28,7 @@ not drawing is still a background a click can land on.
                        #:ken-burns? #f
                        #:video? #t
                        #:mute-video? #t
-                       #:current "~/Pictures/Wallpapers/ridge.avif"
-                       #:picker-width 960
-                       #:picker-height 640
-                       #:picker-columns 4))
+                       #:current "~/Pictures/Wallpapers/ridge.avif"))
 #+end_src
 
 Every key is optional; the values above are the defaults, except
@@ -49,7 +37,7 @@ starting picture).
 
 | Key                    | Meaning                                                             |
 |------------------------+---------------------------------------------------------------------|
-| =#:enabled?=           | Draw the background at all.  Default =#f=.                          |
+| =#:enabled?=           | Let Mural draw the background.  Default =#f=.                       |
 | =#:paths=              | Directories walked recursively, or single files; =~= expands.       |
 | =#:interval=           | Seconds between pictures.  =0= stops rotation; the minimum is =5=.  |
 | =#:shuffle?=           | Random order instead of the sorted path order.  Default =#t=.       |
@@ -61,151 +49,41 @@ starting picture).
 | =#:ken-burns?=         | A slow zoom over the life of a still picture.  Default =#f=.        |
 | =#:video?=             | Include video files in the collection.  Default =#t=.               |
 | =#:mute-video?=        | Videos play without sound.  Default =#t=.                           |
-| =#:current=            | The picture selected when the shell starts; =~= expands.            |
-| =#:picker-width=       | Compact picker width in pixels, clamped to =320= to =3840=.          |
-| =#:picker-height=      | Compact picker height in pixels, clamped to =240= to =2160=.         |
-| =#:picker-columns=     | Thumbnails per row when compact, clamped to =1= to =12=.            |
+| =#:current=            | The picture Mural starts on; =~= expands.                           |
 
 A path that does not exist, a file with an unknown suffix and an unreadable
-directory are skipped rather than treated as errors.  The collection is sorted
-by absolute path before rotation, so two runs with the same files see the same
-order; =#:shuffle?= uses the shell's own pseudorandom source.
+directory are skipped by Mural rather than treated as errors.  The collection is
+sorted by path unless =#:shuffle?= is on.
 
-* What can be a background
+* What WheLK passes
 
-Still pictures are decoded by =gdk-pixbuf=: PNG, JPEG, WebP, AVIF, GIF, BMP,
-TIFF and SVG.  Animated GIF and animated WebP are played with the animation
-loader and loop at their own frame delays.  Video files are opened through
-=GtkMediaFile=, which uses GTK's GStreamer backend; anything the installed
-plugins can decode works, typically MP4/H.264, WebM/VP9 and Matroska.  Video is
-muted by default and loops.
-
-=#:video? #f= removes video files both from rotation and from the picker.  The
-fit policy is applied to every frame with the monitor's aspect ratio: =cover=
-crops the overflow, =contain= fills the uncovered area with black, and =fill=
-stretches the picture to the output.
-
-* Transitions
-
-=#:animation= names one of:
-
-| Value          | The new picture                                              |
-|----------------+--------------------------------------------------------------|
-| ='none=        | replaces the old one on the next frame                       |
-| ='crossfade=   | fades in over the old one                                    |
-| ='fade=        | fades the old one to black, then the new one up from black   |
-| ='slide-left=  | pushes the old one out to the left                           |
-| ='slide-right= | pushes the old one out to the right                          |
-| ='slide-up=    | pushes the old one out upwards                               |
-| ='slide-down=  | pushes the old one out downwards                             |
-| ='zoom=        | the new one settles from 112% scale while the old one fades  |
-
-The duration is =#:animation-duration= milliseconds.  A transition also covers
-a change made from the picker, not only a timed rotation.  The first picture
-after startup appears without one: there is nothing to transition from.
-
-* The menu
-
-Two gestures open it, and it is the same card either way:
-
-- *Right click on an empty desktop.*  whelk keeps one transparent surface at the
-  background layer per monitor, so the clicks nothing else wants land on whelk.
-  The card opens at the pointer, flipped to the other side when it would hang
-  off the output.
-- *Click the bar's wallpaper reading* -- =(wallpaper-module)= -- where the card
-  hangs under the reading, or above it for a bar at the bottom.
-
-The card shows a four by three grid of thumbnails with the current picture
-outlined, the count in the header, and a hint.  A click on a thumbnail applies
-that wallpaper through the same =wallpaper-selected= preference the picker
-writes, so the engine transitions to it and the next start begins on it.
-*Esc*, the close button, and any click back on the desktop dismiss it.  A
-collection with more than twelve pictures puts the rest behind *Browse all…*,
-which opens the picker described below.  The card is one layer surface cut to
-its own size, so a compositor that blurs surfaces blurs the card and not the
-output, and thumbnails arrive one per idle callback like the picker's.
-
-=wallpaper-module= takes =#:icon= (a picture frame by default), =#:format= with
-={icon}=, and the module's shared mouse keys: a configuration that names
-=#:on-click= or =#:on-click-right= gets its own commands instead of the card and
-the picker.
-
-* The picker
+For the example above WheLK starts:
 
 #+begin_src sh
-  whelk --wallpaper-picker
+  mural --path /home/you/Pictures/Wallpapers --path /srv/walls \
+        --current /home/you/Pictures/Wallpapers/ridge.avif \
+        --interval 900 --shuffle \
+        --animation crossfade --animation-duration 1200 \
+        --fit cover --no-ken-burns --video --mute-video
 #+end_src
 
-The command opens a layer-shell =overlay= surface on the focused output.  It
-covers the output but is transparent outside the card, takes the keyboard while
-it is open, and centres the card -- 960 by 640 pixels by default -- with a
-thumbnail for every picture in the collection, the current one outlined, the
-file name beneath it and a small badge for videos.
+Changing any of these settings and reloading WheLK stops and restarts Mural with
+the new arguments.  Mural keeps its own rotation state and background surfaces;
+WheLK owns no picture and has no picker.  Pick a picture by setting
+=#:current=, or by using Mural's own controls and documentation at
+[[https://github.com/jjba23/mural][github.com/jjba23/mural]].
 
-- *Click* a tile to use it.  The picker closes and the engine transitions to it.
-- *Arrow keys* move through the grid; *Enter* applies the focused tile.
-- *F11* or *Ctrl+F* expands the card to the monitor minus a 48-pixel margin;
-  pressing either again restores the compact size.  The button in the header
-  does the same.
-- *Esc*, a click outside the card, or the close button dismisses it without
-  changing anything.
+The right click on the desktop still opens WheLK's shell menu; it no longer
+offers wallpaper rows, because the wallpaper is Mural's program rather than a
+WheLK surface.
 
-The configured =#:picker-width=, =#:picker-height= and =#:picker-columns= size
-the compact card.  A card larger than the monitor is clamped to it.  Thumbnails
-are decoded one at a time on an idle callback, so opening a directory of large
-AVIF files does not block the card from appearing.
+* Why a separate program
 
-Bind it in the compositor the same way as any other whelk command:
+The background is the largest, most graphics-heavy surface in a session.  Mural
+can start before WheLK, keep running when WheLK is restarted, and be tested
+without a bar.  WheLK reads the policy and supervises the process; the two share
+a command line, not a library or a bus protocol.
 
-#+begin_src sh
-  # niri
-  binds {
-      Mod+Shift+W { spawn "whelk" "--wallpaper-picker"; }
-  }
+------------------
 
-  # sway
-  bindsym $mod+Shift+w exec whelk --wallpaper-picker
-
-  # Hyprland
-  bind = SUPER SHIFT, W, exec, whelk --wallpaper-picker
-#+end_src
-
-* Selection, rotation and preferences
-
-A click in the menu or the picker, and every timed rotation, saves the chosen
-absolute path as the GUI preference =wallpaper-selected= beside the other
-overrides.  On the next start the engine prefers that path if it is still in the
-collection; if it has disappeared it falls back to =#:current=, then to the
-first picture.
-*Reset GUI settings* forgets the choice and returns to the configured one.
-
-A new picture resets the rotation timer, so switching from the menu or the
-picker gives the new picture its full interval.  Changing an unrelated setting
--- a bar colour, the clock format -- reloads the shell without restarting a
-video or re-transitioning the current picture.
-
-* How it reaches the screen {#how-it-reaches-the-screen}
-
-The engine creates one =GtkWindow= with a =gtk4-layer-shell= surface per
-monitor, anchored to all four edges, on the =background= layer, with the
-exclusive zone set to =-1=: a background reserves no space, so the bar keeps
-its own.  The window's content is a custom =GtkWidget= that paints black, then
-the outgoing and incoming pictures with the transition's alpha, offset and
-scale.  Monitors that are plugged in or removed are picked up from
-=GdkDisplay='s monitor list and rebuild the surfaces.
-
-Without =wlr-layer-shell= -- GNOME Shell, KDE Plasma, or an X11 session -- the
-engine cannot place a background surface and logs that fact; the picker still
-opens as an ordinary centred window, and the settings remain valid for the next
-Wayland session.
-
-The engine does not shell out to =swaybg=, =feh= or a video player, and it does
-not draw a full-screen window over other windows.  One process owns the
-background and the shell's other surfaces.
-
-* See also
-
-- [[file:configuration.org][Configuration]] for =configure-shell!= and the settings file.
-- [[file:architecture.org][Architecture]] for where the engine sits among the surfaces.
-- [[file:known-limits.org][Known limits]] for compositors without layer-shell and for video codecs
-  that the installed GStreamer plugins do not provide.
+Part of the [[file:index.org][whelk documentation]].  Back to the [[file:index.org][index]].

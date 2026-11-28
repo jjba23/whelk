@@ -141,12 +141,6 @@ Click: browse the history")
 Click: open it"
                            #:on-click "1password --silent")
 
-            ;; Do not disturb: on the bar while whelk is holding notifications.
-            (dnd-module #:icon "\uf1f6"
-                        #:format "{icon}"
-                        #:tooltip "Do not disturb is on — click to let notifications through")
-
-
             ;; Capture and the keyboard-shortcut reference.
             (custom-module #:exec "printf '\\uf030'"
                            #:interval 0
@@ -227,22 +221,6 @@ Click: next profile · Right-click: all profiles")
                               #:tooltip "Bluetooth: {count} device(s)
 Click: devices")
             (tray-module #:spacing 6 #:max-items 6)
-
-            ;; The notifications bell: the centre on a click, do-not-disturb
-            ;; on a right click.
-            (notifications-module #:icon "\uf0f3"
-                                  #:format "{icon}"
-                                  #:tooltip "Notifications: {count}
-Click: centre · Right-click: do not disturb")
-
-            ;; The wallpapers, picked by whelk itself: a click opens the card
-            ;; of thumbnails, a right click the full picker.  No heks-toon, no
-            ;; second program -- the picture is applied through whelk's own
-            ;; GUI preference.
-            (wallpaper-module #:icon "\uf03e"
-                              #:format "{icon}"
-                              #:tooltip "Wallpaper: pick one
-Click: the wallpapers · Right-click: the full picker")
 
             ;; The two at the far right: search, then the clock.
             (custom-module #:exec "printf '\\uf002'"

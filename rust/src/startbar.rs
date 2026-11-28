@@ -25,8 +25,6 @@ use crate::command;
 use crate::format;
 use crate::launcherpanel::Launcher;
 use crate::networkpanel::NetworkPanel;
-use crate::notificationcenter::NotificationCenter;
-use crate::notifications::NotificationService;
 use crate::startmenu::{CommandAction, MenuEntry, command_action};
 use crate::style;
 
@@ -414,14 +412,7 @@ fn run_shell_action(name: &str, style: &BarSettings) {
         "force-quit" => Launcher::show_current(Some("quit")),
         "network" => NetworkPanel::show_current("wifi"),
         "bluetooth" => NetworkPanel::show_current("bluetooth"),
-        "notifications" => NotificationCenter::toggle_current(),
-        "dnd" => {
-            if let Some(service) = NotificationService::current() {
-                let enabled = service.has_dnd();
-
-                service.set_dnd(!enabled);
-            }
-        }
+        "notifications" => crate::daemons::toggle_chime(),
         "lock" => crate::hasp::lock(),
         "reload" => activate("reload"),
         "quit" => quit(),

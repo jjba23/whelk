@@ -14,9 +14,6 @@
 //!     "idle" inhibitor (an fd from `Manager.Inhibit`) and pauses its own
 //!     countdown.  The lock is a logind idle lock; a compositor that blanks on
 //!     its own idle protocol is still the compositor's to control;
-//!   - the do-not-disturb flag.  The notification service consults this object
-//!     instead of keeping a copy.  DND silences toasts; it deliberately does
-//!     not pause the lock timer, and the status says so.
 //!
 //! [`Idle::describe`] is the answer to "why did the screen blank, or not":
 //! the hint, the timer, whelk's own lock, and every inhibitor systemd reports.
@@ -74,11 +71,9 @@ struct State {
     /// fd-based inhibitor; no manual `close` call is needed.
     inhibit_fd: Option<OwnedFd>,
 
-    dnd: bool,
     last_decision: String,
 
     lock_action: Option<Rc<dyn Fn()>>,
-    dnd_changed: Vec<Rc<dyn Fn(bool)>>,
 }
 
 impl Default for Idle {
@@ -106,17 +101,14 @@ impl Idle {
                 inhibited: false,
                 inhibit_reason: String::new(),
                 inhibit_fd: None,
-                dnd: false,
                 last_decision: String::new(),
                 lock_action: None,
-                dnd_changed: Vec::new(),
             })),
         }
     }
 
     /// Starts watching logind.  Idempotent; the manager still works (with no
-    /// bus) as the owner of DND and the presentation toggle if logind is
-    /// absent.
+    /// bus) as the owner of the presentation toggle if logind is absent.
     pub fn start(&self) {
         {
             let mut state = self.state.borrow_mut();
@@ -371,38 +363,6 @@ impl Idle {
         self.state.borrow().inhibit_reason.clone()
     }
 
-    pub fn has_dnd(&self) -> bool {
-        self.state.borrow().dnd
-    }
-
-    /// Adds the notification service's hook; every registered callback runs
-    /// once per actual change.
-    pub fn on_dnd_changed<F: Fn(bool) + 'static>(&self, callback: F) {
-        self.state.borrow_mut().dnd_changed.push(Rc::new(callback));
-    }
-
-    pub fn set_dnd(&self, dnd: bool) {
-        let callback = {
-            let mut state = self.state.borrow_mut();
-
-            if state.dnd == dnd {
-                return;
-            }
-
-            state.dnd = dnd;
-            state.dnd_changed.clone()
-        };
-
-        log_info(&format!(
-            "do not disturb: {} (does not pause the lock timer)",
-            if dnd { "on" } else { "off" }
-        ));
-
-        for callback in callback {
-            callback(dnd);
-        }
-    }
-
     /// A human-readable report, including the system's inhibitor list.
     pub fn describe(&self) -> String {
         let (
@@ -415,7 +375,6 @@ impl Idle {
             delay,
             last_decision,
             inhibit_reason,
-            dnd,
         ) = {
             let state = self.state.borrow();
             let idle_for = idle_seconds(&state);
@@ -436,7 +395,6 @@ impl Idle {
                 delay,
                 state.last_decision.clone(),
                 state.inhibit_reason.clone(),
-                state.dnd,
             )
         };
 
@@ -501,10 +459,6 @@ impl Idle {
             out.push_str("  presentation inhibitor: off -- run `whelk --inhibit` to hold one\n");
         }
 
-        out.push_str(&format!(
-            "  do not disturb: {} (DND silences toasts; it does not pause the lock timer)\n",
-            if dnd { "on" } else { "off" }
-        ));
         out.push_str("  inhibitors on the system (including whelk's own):\n");
 
         match inhibitor_list() {

@@ -5,18 +5,15 @@
 
 //! The background's input half.
 //!
-//! whelk draws its wallpaper on the background layer, and a layer surface there
+//! Mural draws the wallpaper on the background layer, and a layer surface there
 //! only receives the clicks nothing above it wants: the empty desktop, which is
 //! exactly the place a right click should offer the shell's own menu.  This
-//! surface is transparent and always present -- a background the engine is not
-//! drawing still belongs to whelk, and a right click on it should still work --
-//! and the only things it does are the two gestures in [`present`].
+//! surface is transparent and always present, and the only things it does are
+//! the two gestures in [`present`].
 //!
 //! A right click opens [`crate::desktopmenu`], which carries the launcher modes,
-//! the wallpaper controls, the shell's switches, the session verbs and the
-//! reload/quit rows.  A session built before the menu exists (or with no menu
-//! installed) still falls back to the wallpaper collection, so the background is
-//! never a dead click.  Any primary click is a click *away* and dismisses both.
+//! the shell's switches, the session verbs and the reload/quit rows.  Any
+//! primary click is a click *away* and dismisses it.
 //!
 //! It is the *background* layer, so it can never take a click from a window, and
 //! it reserves no space.  On a server without wlr-layer-shell there is no
@@ -27,7 +24,6 @@ use gtk4 as gtk;
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 use crate::desktopmenu;
-use crate::wallpapermenu;
 
 /// One surface per monitor, in the display's order.  The caller keeps them; a
 /// reload or a hotplug presents a new set and this one goes away with it.
@@ -102,9 +98,14 @@ fn surface(
     // A layer surface anchored on every edge is still only as large as the
     // size it asks for, and a transparent surface asks for almost nothing.
     // Without this the desktop never covers the output, so its gestures never
-    // see the click; the wallpaper helper gives the same answer for the
-    // background.
-    let (width, height) = crate::wallpaper_surface::surface_size(monitor);
+    // see the click.
+    let (width, height) = monitor
+        .map(|monitor| {
+            let geometry = monitor.geometry();
+
+            (geometry.width(), geometry.height())
+        })
+        .unwrap_or((1920, 1080));
     window.set_default_size(width, height);
     area.set_content_width(width);
     area.set_content_height(height);
@@ -125,11 +126,8 @@ fn surface(
         };
 
         gesture.set_state(gtk::EventSequenceState::Claimed);
-        wallpapermenu::hide_current();
 
         if let Some(menu) = desktopmenu::current() {
-            menu.show_at_point(&monitor, (x as i32, y as i32));
-        } else if let Some(menu) = wallpapermenu::current() {
             menu.show_at_point(&monitor, (x as i32, y as i32));
         }
     });
@@ -143,7 +141,6 @@ fn surface(
     away.connect_pressed(|gesture, _, _, _| {
         gesture.set_state(gtk::EventSequenceState::Denied);
         desktopmenu::hide_current();
-        wallpapermenu::hide_current();
     });
     window.add_controller(away);
 

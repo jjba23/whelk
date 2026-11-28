@@ -65,14 +65,11 @@
             call-module-procedure
             reset-module-procedures!
             clipboard-module
-            dnd-module
             wifi-module
             bluetooth-module
-            notifications-module
             tray-module
             start-module
             menu-module
-            wallpaper-module
             mpris-module
             media-controls-module
             tasks-module))
@@ -350,15 +347,6 @@ A left click opens the picker; #:on-click replaces that, and the history is
 whelk's own, not clipman's."
   (apply module 'clipboard kv))
 
-(define* (dnd-module #:rest kv)
-  "whelk's own do-not-disturb state.  The tile is on the bar only while
-do-not-disturb is on -- #:show-off? #t keeps it there either way -- and a left
-click toggles the state through the notification service.  #:icon is the glyph
-when it is off, #:dnd-icon when it is on (a slashed bell by default); #:format
-uses {state} (\"on\" or \"off\"), #:dnd-format replaces it while on, and the
-tooltip says which way the click goes."
-  (apply module 'dnd kv))
-
 (define* (wifi-module #:rest kv)
   "Wi-Fi, read from NetworkManager with nmcli.  #:show-ssid? (default off)
 chooses whether the connected reading and its tooltip name the network; with
@@ -375,27 +363,6 @@ and a passphrase typed."
 glyph and the hover text carries the count.  #:disabled-format is the reading
 when the adapter is off.  A left click opens the panel, where devices connect."
   (apply module 'bluetooth kv))
-
-(define* (notifications-module #:rest kv)
-  "The notification bell.  #:format uses {count} and {state} and defaults to
-{icon}: the bar shows the bell and the hover text carries the count.  A left
-click opens the notification centre, a right click toggles do-not-disturb.
-While do-not-disturb is on, the reading wears #:dnd-icon (a slashed bell by
-default), #:dnd-format when it is set, and #:dnd-tooltip -- the one reading on
-the bar that has to say notifications will not arrive."
-  (apply module 'notifications kv))
-
-(define* (wallpaper-module #:rest kv)
-  "The wallpapers as a reading, backed by whelk's own menu.  A left click opens
-a card of thumbnails beside the reading -- and a right click on an empty desktop
-opens the same card where the pointer is -- and clicking a picture applies it
-through the =wallpaper-selected= GUI preference, exactly as the picker does, so
-no other program is involved.  A collection too big for the card's four by three
-has a *Browse all* row that hands it to the full picker.  #:icon is the glyph (a
-picture frame by default), #:format uses {icon}, and a configuration that names
-#:on-click or #:on-click-right gets its commands instead of the card and the
-picker."
-  (apply module 'wallpaper kv))
 
 (define* (tasks-module #:rest kv)
   "Every open window as a button, grouped by workspace: the taskbar half a

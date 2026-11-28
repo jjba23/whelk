@@ -2,7 +2,7 @@
 #+subtitle: whelk documentation
 #+options: toc:nil num:nil
 
-The paths a running shell takes: process supervision, startup, configuration reload, module refresh, notifications, the lock screen and shutdown.
+The paths a running shell takes: process supervision, startup, configuration reload, module refresh, external daemons, the lock screen and shutdown.
 
 Each section below is one path through the code, in the order the code takes it.
 The names are the ones in the source, so a diagram can be followed with a
@@ -38,14 +38,14 @@ group: commands a module launched can be applications the user wants to keep.
 * Startup, in order
 
 #+name: startup
-#+caption: The order is not arbitrary: the idle manager exists before the notification service that consults it, the service exists before the modules that subscribe to it, and the configuration is read before the clipboard policy that lives in it.
+#+caption: The order is not arbitrary: the configuration is read before the daemons and the clipboard policy that live in it, and the idle manager exists before the bars whose lock path it owns.
 #+begin_src mermaid
 sequenceDiagram
     participant Sup as supervisor
     participant Guile as Guile
     participant Shell as ui.rs
     participant Idle as Idle
-    participant Notif as notifications
+    participant Daemons as Dusk, Mural, Chime
     participant Clip as clipboard
     participant Bars as bars and widgets
 
@@ -53,16 +53,15 @@ sequenceDiagram
     Guile->>Guile: Guile::init, load path, (whelk core), primitives, actions
     Guile->>Shell: activate, the shell is built
     Shell->>Shell: the generated surface CSS
-    Shell->>Idle: new, the manager exists first
-    Shell->>Notif: new, set_idle, start
-    Notif-->>Shell: owns org.freedesktop.Notifications, or leaves it alone
     Shell->>Guile: ConfigLoader::load, read settings.scm
+    Shell->>Idle: new, the manager exists before the bars
     Shell->>Clip: new, limits and policy from (clipboard-settings), start wl-paste
     Shell->>Guile: read the menu tables, dictionary and Orbit
     Shell->>Shell: start hasp --watch (optional, with a parent-death signal)
     Shell->>Idle: lock action starts hasp --lock, then start
+    Shell->>Daemons: start Dusk, Mural and Chime from the loaded policy
     Shell->>Bars: build_bars
-    Shell->>Shell: the centre, the launcher, the network panel, the OSD
+    Shell->>Shell: the launcher, the network panel, the OSD
     Shell->>Shell: watch the config directory and the monitor model
 #+end_src
 
@@ -73,6 +72,9 @@ Two consequences of that order are worth knowing:
   history when somebody asks.
 - The panels are created once, after the bars, and re-skinned on every later
   reload.  They are the surfaces that do not get rebuilt.
+- Dusk, Mural and Chime are started once.  A changed night-light or wallpaper
+  policy restarts only the matching daemon; Chime keeps its history while the
+  shell is reloaded.
 
 * Configuration reload
 
@@ -98,6 +100,7 @@ sequenceDiagram
         Shell->>Bars: build_bars
         Shell->>Bars: rebuild the desktop widgets
         Shell->>Panels: re-skin with the first bar's palette
+        Shell->>Daemons: restart Dusk/Mural if their policy changed
         Shell->>Guile: restart the REPL service, if the file asked for one
     end
 #+end_src
@@ -135,18 +138,25 @@ sequenceDiagram
 when its hardware is absent stops its timer too, which is why a laptop without a
 battery does not spend a wake-up every two seconds finding that out again.
 
-* Notifications, and who owns the bus name
+* Dusk, Mural and Chime
 
-The service is created before the bars because a module that shows a count
-subscribes to it while it is being built.  It takes
-=org.freedesktop.Notifications= only if the name is free; a daemon that already
-owns it is left alone, with one line in the log saying so.  From then on the
-store is the truth and the toasts and the centre are views of it -- the full
-lifecycle, with the timeouts, is in [[file:notifications.org][Notifications]].
+The three desktop daemons are separate programs.  WheLK starts Chime with the
+bar palette and starts Dusk and Mural when their configuration is enabled; each
+is found through =DUSK_BIN=, =MURAL_BIN= or =CHIME_BIN=, beside the whelk
+executable, or on =PATH=.  A missing program is one log line, not a failed
+shell.  The command lines are the whole contract:
 
-On shutdown the name is released as part of the same path that flushes the
-clipboard, so restarting the shell does not leave the session without a
-notification daemon for the length of a supervisor delay.
+- Dusk receives =--enabled=, =--mode=, =--temperature=, =--start=, =--end= and
+  =--transition=;
+- Mural receives its paths, =--current=, =--interval=, shuffle, animation, fit,
+  Ken Burns and video flags;
+- Chime receives =--style-css= for the palette WheLK writes.
+
+A reload compares each policy with the one the daemon was started from and
+restarts only what changed.  On shutdown WheLK stops its children; Chime's bus
+name is then free for the next shell or for another daemon.  The full
+notification lifecycle is Chime's and is summarised in
+[[file:notifications.org][Notifications]].
 
 * The lock path, from the shell's side
 
@@ -181,7 +191,7 @@ sequenceDiagram
     App->>Shell: shutdown
     Shell->>Shell: flush the clipboard history
     Shell->>Shell: stop the wl-paste watcher
-    Shell->>Shell: release the notification bus name
+    Shell->>Shell: stop Dusk, Mural and Chime
     Shell->>Shell: cancel the config-directory monitor
     Shell->>Shell: remove the REPL socket
     Shell->>Shell: destroy every surface

@@ -35,9 +35,7 @@ pub enum Request {
     ClipboardClear,
     ClipboardClearUnpinned,
     ClipboardRestart,
-    WallpaperPicker,
     Notifications,
-    Dnd,
     NightLight,
     /// Switch the shell to a preset and remember the choice; an empty name
     /// forgets the remembered choice and follows the settings file again.
@@ -67,9 +65,7 @@ pub struct Requests {
     pub clipboard_clear: bool,
     pub clipboard_clear_unpinned: bool,
     pub clipboard_restart: bool,
-    pub wallpaper_picker: bool,
     pub notifications: bool,
-    pub dnd: bool,
     pub night_light: bool,
     pub preset: Option<String>,
     pub reveal: bool,
@@ -137,16 +133,8 @@ impl Requests {
             commands.push(Request::ClipboardRestart);
         }
 
-        if self.wallpaper_picker {
-            commands.push(Request::WallpaperPicker);
-        }
-
         if self.notifications {
             commands.push(Request::Notifications);
-        }
-
-        if self.dnd {
-            commands.push(Request::Dnd);
         }
 
         if self.night_light {
@@ -269,22 +257,10 @@ pub const FORWARDED_OPTIONS: &[OptionSpec] = &[
         description: "Open the whelk settings window",
     },
     OptionSpec {
-        long: "wallpaper-picker",
-        short: None,
-        value: None,
-        description: "Show the wallpaper picker",
-    },
-    OptionSpec {
         long: "notifications",
         short: Some('n'),
         value: None,
         description: "Open or close the notification centre",
-    },
-    OptionSpec {
-        long: "dnd",
-        short: None,
-        value: None,
-        description: "Turn do-not-disturb on or off",
     },
     OptionSpec {
         long: "reveal-bar",
@@ -320,7 +296,7 @@ pub const FORWARDED_OPTIONS: &[OptionSpec] = &[
         long: "idle-status",
         short: None,
         value: None,
-        description: "Explain the idle timer, whelk's inhibitor and DND",
+        description: "Explain the idle timer and whelk's inhibitor",
     },
     OptionSpec {
         long: "network",
@@ -441,9 +417,7 @@ impl Options {
             "session-menu" => self.requests.session_menu = true,
             "settings" => self.requests.settings = true,
             "about" => self.requests.about = true,
-            "wallpaper-picker" => self.requests.wallpaper_picker = true,
             "notifications" => self.requests.notifications = true,
-            "dnd" => self.requests.dnd = true,
             "night-light" => self.requests.night_light = true,
             "reveal-bar" => self.requests.reveal = true,
             "preset" => self.requests.preset = Some(value(joined, arguments, name)?),

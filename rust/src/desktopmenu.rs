@@ -5,10 +5,9 @@
 
 //! The desktop's context menu.
 //!
-//! A right click on the empty desktop used to offer the wallpapers and nothing
-//! else.  This menu is the shell's answer to "what can I do from here": open a
-//! launcher mode, the clipboard, the notification centre or the settings; move
-//! the wallpaper; flip the shell's own switches; lock, sleep, restart, shut
+//! A right click on the empty desktop opens the shell's answer to "what can I
+//! do from here": open a launcher mode, the clipboard, the notification centre
+//! or the settings; flip the shell's own switches; lock, sleep, restart, shut
 //! down or leave; reload the configuration; hide the cards; quit.
 //!
 //! The rows are a value before they are a widget.  [`sections`] is a pure
@@ -17,9 +16,9 @@
 //! The GTK half only draws the sections and hands a [`DesktopCommand`] back to
 //! the shell.
 //!
-//! The menu is its own layer-shell surface, cut to the card, for the same
-//! reason the wallpaper menu is: a compositor that blurs a surface blurs its
-//! geometry, and a fullscreen overlay would blur the whole output.
+//! The menu is its own layer-shell surface, cut to the card: a compositor that
+//! blurs a surface blurs its geometry, and a fullscreen overlay would blur the
+//! whole output.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -31,7 +30,9 @@ use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use crate::bar::BarSettings;
 use crate::power;
 use crate::style;
-use crate::wallpapermenu;
+
+/// The pixels between the pointer and the card.
+const GAP: i32 = 6;
 
 const MENU_CSS: &str = "
 .whelk-desktop-menu {
@@ -106,16 +107,9 @@ pub enum DesktopCommand {
     /// powers off (see [`crate::power`]).
     Power(power::Action),
     NightLight,
-    Dnd,
     Inhibit,
     Reload,
     Quit,
-    WallpaperNext,
-    WallpaperPrevious,
-    WallpaperShuffle,
-    WallpaperPicker,
-    /// The thumbnail collection, which is the wallpaper menu's own card.
-    WallpaperCollection,
     ToggleWidgets,
 }
 
@@ -125,12 +119,9 @@ pub enum DesktopCommand {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DesktopMenuState {
     pub night_light: bool,
-    pub dnd: bool,
     pub inhibited: bool,
     pub widgets_visible: bool,
     pub widget_count: usize,
-    /// The current picture's file name, when the engine has one.
-    pub wallpaper: Option<String>,
 }
 
 /// One clickable row.
@@ -149,9 +140,27 @@ pub struct MenuRow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenuSection {
     pub title: &'static str,
-    /// A quiet line under the title, such as the current wallpaper's name.
+    /// A quiet line under the title.
     pub note: String,
     pub rows: Vec<MenuRow>,
+}
+
+fn placement_near_point(output: (i32, i32), card: (i32, i32), point: (i32, i32)) -> (i32, i32) {
+    let left = if point.0 + GAP + card.0 > output.0 {
+        point.0 - GAP - card.0
+    } else {
+        point.0 + GAP
+    };
+    let top = if point.1 + GAP + card.1 > output.1 {
+        point.1 - GAP - card.1
+    } else {
+        point.1 + GAP
+    };
+
+    (
+        left.clamp(0, (output.0 - card.0).max(0)),
+        top.clamp(0, (output.1 - card.1).max(0)),
+    )
 }
 
 fn row(
@@ -173,15 +182,8 @@ fn on_off(value: bool) -> &'static str {
 }
 
 /// Build the menu the state asks for.  The order is the order a person looks
-/// for things in: what opens, the wallpaper, the switches, the way out, the
-/// shell itself.
+/// for things in: what opens, the switches, the way out, the shell itself.
 pub fn sections(state: &DesktopMenuState) -> Vec<MenuSection> {
-    let wallpaper_note = state
-        .wallpaper
-        .as_deref()
-        .filter(|name| !name.is_empty())
-        .unwrap_or("no picture selected")
-        .to_owned();
     let widgets_detail = if state.widgets_visible {
         format!("{} shown", state.widget_count)
     } else {
@@ -228,42 +230,6 @@ pub fn sections(state: &DesktopMenuState) -> Vec<MenuSection> {
             ],
         },
         MenuSection {
-            title: "Wallpaper",
-            note: wallpaper_note,
-            rows: vec![
-                row(
-                    "wallpaper-next",
-                    "Next Wallpaper",
-                    "",
-                    DesktopCommand::WallpaperNext,
-                ),
-                row(
-                    "wallpaper-previous",
-                    "Previous Wallpaper",
-                    "",
-                    DesktopCommand::WallpaperPrevious,
-                ),
-                row(
-                    "wallpaper-shuffle",
-                    "Shuffle Now",
-                    "",
-                    DesktopCommand::WallpaperShuffle,
-                ),
-                row(
-                    "wallpaper-collection",
-                    "Choose from Collection…",
-                    "",
-                    DesktopCommand::WallpaperCollection,
-                ),
-                row(
-                    "wallpaper-picker",
-                    "Open Picker…",
-                    "",
-                    DesktopCommand::WallpaperPicker,
-                ),
-            ],
-        },
-        MenuSection {
             title: "Switches",
             note: String::new(),
             rows: vec![
@@ -272,12 +238,6 @@ pub fn sections(state: &DesktopMenuState) -> Vec<MenuSection> {
                     "Night Light",
                     on_off(state.night_light),
                     DesktopCommand::NightLight,
-                ),
-                row(
-                    "dnd",
-                    "Do Not Disturb",
-                    on_off(state.dnd),
-                    DesktopCommand::Dnd,
                 ),
                 row(
                     "inhibit",
@@ -364,10 +324,6 @@ pub fn hide_current() {
     }
 }
 
-/// Where the menu was opened, shared with its row handlers without giving
-/// them a reference back to the whole menu.
-type Origin = Rc<RefCell<Option<(gtk::gdk::Monitor, (i32, i32))>>>;
-
 struct Inner {
     window: gtk::ApplicationWindow,
     card: gtk::Box,
@@ -379,9 +335,6 @@ struct Inner {
     css: RefCell<Option<gtk::CssProvider>>,
     state: Rc<dyn Fn() -> DesktopMenuState>,
     on_command: Rc<dyn Fn(DesktopCommand)>,
-    /// Where the menu was opened, so the thumbnail collection can open at the
-    /// same place when that row is chosen.
-    origin: Origin,
 }
 
 impl Drop for Inner {
@@ -457,7 +410,6 @@ impl DesktopMenu {
                 css: RefCell::new(None),
                 state,
                 on_command,
-                origin: Rc::new(RefCell::new(None)),
             }),
         };
 
@@ -567,9 +519,7 @@ impl DesktopMenu {
 
         let measured = self.measure_card();
         let card = (measured.0, measured.1.min((output.1 - 24).max(120)));
-        let corner = wallpapermenu::placement_near_point(output, card, point);
-
-        *self.inner.origin.borrow_mut() = Some((monitor.clone(), corner));
+        let corner = placement_near_point(output, card, point);
 
         self.place(card, corner, Some(monitor));
     }
@@ -635,23 +585,9 @@ impl DesktopMenu {
         let window = self.inner.window.downgrade();
         let on_command = Rc::clone(&self.inner.on_command);
         let command = entry.command.clone();
-        let origin = Rc::clone(&self.inner.origin);
-
         button.connect_clicked(move |_| {
             if let Some(window) = window.upgrade() {
                 window.set_visible(false);
-            }
-
-            if command == DesktopCommand::WallpaperCollection {
-                let origin = origin.borrow().clone();
-
-                if let Some((monitor, point)) = origin
-                    && let Some(menu) = wallpapermenu::current()
-                {
-                    menu.show_at_point(&monitor, point);
-                }
-
-                return;
             }
 
             on_command(command.clone());
@@ -699,11 +635,9 @@ mod tests {
     fn state() -> DesktopMenuState {
         DesktopMenuState {
             night_light: false,
-            dnd: true,
             inhibited: false,
             widgets_visible: true,
             widget_count: 13,
-            wallpaper: Some("harbour.jpg".to_owned()),
         }
     }
 
@@ -712,10 +646,7 @@ mod tests {
         let sections = sections(&state());
         let titles: Vec<&str> = sections.iter().map(|section| section.title).collect();
 
-        assert_eq!(
-            titles,
-            vec!["Open", "Wallpaper", "Switches", "Session", "Shell"]
-        );
+        assert_eq!(titles, vec!["Open", "Switches", "Session", "Shell"]);
 
         let commands: Vec<DesktopCommand> = sections
             .iter()
@@ -730,13 +661,7 @@ mod tests {
             DesktopCommand::Clipboard,
             DesktopCommand::Notifications,
             DesktopCommand::Settings,
-            DesktopCommand::WallpaperNext,
-            DesktopCommand::WallpaperPrevious,
-            DesktopCommand::WallpaperShuffle,
-            DesktopCommand::WallpaperCollection,
-            DesktopCommand::WallpaperPicker,
             DesktopCommand::NightLight,
-            DesktopCommand::Dnd,
             DesktopCommand::Inhibit,
             DesktopCommand::ToggleWidgets,
             DesktopCommand::Lock,
@@ -781,13 +706,8 @@ mod tests {
         };
 
         assert_eq!(detail("night-light"), "Off");
-        assert_eq!(detail("dnd"), "On");
         assert_eq!(detail("inhibit"), "Off");
         assert_eq!(detail("widgets"), "13 shown");
-        assert_eq!(
-            sections[1].note, "harbour.jpg",
-            "the wallpaper section names the picture on screen"
-        );
     }
 
     #[test]
@@ -805,14 +725,5 @@ mod tests {
             .expect("the widgets row");
 
         assert_eq!(widgets.detail, "5 hidden");
-    }
-
-    #[test]
-    fn a_shell_with_no_picture_says_so_instead_of_nothing() {
-        let mut state = state();
-
-        state.wallpaper = None;
-
-        assert_eq!(sections(&state)[1].note, "no picture selected");
     }
 }

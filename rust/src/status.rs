@@ -224,7 +224,6 @@ fn need_for(kind: &str) -> Option<Need> {
         "clipboard" => nothing("whelk's clipboard history"),
         "cpu" => reads("/proc/stat"),
         "custom" => nothing("its #:exec command"),
-        "dnd" => nothing("whelk's do-not-disturb state"),
         "inhibit" => logind(),
         "keyboard" => reads("/sys/class/leds"),
         "language" => session(&[Session::Niri]),
@@ -233,7 +232,6 @@ fn need_for(kind: &str) -> Option<Need> {
         "mpris" | "media-controls" => {
             service("an org.mpris.MediaPlayer2 player on the session bus")
         }
-        "notifications" => nothing("whelk's notification store"),
         "power-profile" => program(&["powerprofilesctl"]),
         "scheme" => nothing("its Guile procedure's widget"),
         "start" => nothing("the shell menu"),
@@ -245,7 +243,6 @@ fn need_for(kind: &str) -> Option<Need> {
             Session::X11,
         ]),
         "tray" => service("an org.kde.StatusNotifierWatcher host on the session bus"),
-        "wallpaper" => nothing("the wallpaper menu"),
         "wifi" => program(&["nmcli"]),
         "window" => session(&[
             Session::Niri,

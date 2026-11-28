@@ -12,9 +12,114 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::wallpaper::{Animation, Fit};
-
 pub use crate::bar::SchemeValue;
+
+/// Night-light settings are consumed by the separate Dusk daemon.
+pub const MIN_TEMPERATURE: i32 = 1_000;
+pub const MAX_TEMPERATURE: i32 = 6_500;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum NightLightMode {
+    #[default]
+    Scheduled,
+    Always,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NightLightSettings {
+    pub configured: bool,
+    pub enabled: bool,
+    pub mode: NightLightMode,
+    pub temperature: i32,
+    pub start_minute: i32,
+    pub end_minute: i32,
+    pub transition_minutes: i32,
+}
+
+impl Default for NightLightSettings {
+    fn default() -> Self {
+        Self {
+            configured: false,
+            enabled: false,
+            mode: NightLightMode::Scheduled,
+            temperature: 3_400,
+            start_minute: 19 * 60,
+            end_minute: 7 * 60,
+            transition_minutes: 30,
+        }
+    }
+}
+
+/// The wallpaper transition names accepted by Mural.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Animation {
+    None,
+    #[default]
+    Crossfade,
+    Fade,
+    SlideLeft,
+    SlideRight,
+    SlideUp,
+    SlideDown,
+    Zoom,
+}
+
+impl Animation {
+    pub const ALL: [Animation; 8] = [
+        Animation::None,
+        Animation::Crossfade,
+        Animation::Fade,
+        Animation::SlideLeft,
+        Animation::SlideRight,
+        Animation::SlideUp,
+        Animation::SlideDown,
+        Animation::Zoom,
+    ];
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|animation| animation.name().eq_ignore_ascii_case(text))
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Animation::None => "none",
+            Animation::Crossfade => "crossfade",
+            Animation::Fade => "fade",
+            Animation::SlideLeft => "slide-left",
+            Animation::SlideRight => "slide-right",
+            Animation::SlideUp => "slide-up",
+            Animation::SlideDown => "slide-down",
+            Animation::Zoom => "zoom",
+        }
+    }
+}
+
+/// The image placement names accepted by Mural.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Fit {
+    #[default]
+    Cover,
+    Contain,
+    Fill,
+}
+
+impl Fit {
+    pub fn parse(text: &str) -> Option<Self> {
+        [Fit::Cover, Fit::Contain, Fit::Fill]
+            .into_iter()
+            .find(|fit| fit.name().eq_ignore_ascii_case(text))
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Fit::Cover => "cover",
+            Fit::Contain => "contain",
+            Fit::Fill => "fill",
+        }
+    }
+}
 
 /// The clipboard policy from `(clipboard-settings)`.  Zero limits mean "keep
 /// the module's own default", matching the C bridge's `0`-is-unset rule.
@@ -135,9 +240,6 @@ pub struct WallpaperSettings {
     pub video: bool,
     pub mute_video: bool,
     pub current: Option<PathBuf>,
-    pub picker_width: u32,
-    pub picker_height: u32,
-    pub picker_columns: u32,
 }
 
 impl Default for WallpaperSettings {
@@ -155,9 +257,6 @@ impl Default for WallpaperSettings {
             video: true,
             mute_video: true,
             current: None,
-            picker_width: 960,
-            picker_height: 640,
-            picker_columns: 4,
         }
     }
 }
@@ -198,12 +297,6 @@ impl WallpaperSettings {
         settings.current = text_at(alist, "current")
             .filter(|value| !value.is_empty())
             .map(|value| expand_home(&value, home));
-        settings.picker_width =
-            clamp_integer(integer_at(alist, "picker-width").unwrap_or(960), 320, 3840);
-        settings.picker_height =
-            clamp_integer(integer_at(alist, "picker-height").unwrap_or(640), 240, 2160);
-        settings.picker_columns =
-            clamp_integer(integer_at(alist, "picker-columns").unwrap_or(4), 1, 12);
 
         settings
     }

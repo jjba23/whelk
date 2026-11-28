@@ -98,8 +98,7 @@ that answers.  Either way the answer is in the log:
 
 GNOME's Wayland session is the one place where whelk cannot be a shell: Mutter
 exposes neither layer-shell nor a way to read focus.  Whelk still starts, still
-draws its bars as windows, and the launcher, notifications and network panel
-work -- that is the graceful degradation, and it is what the table's last row
+draws its bars as windows, and the launcher and network panel work -- that is the graceful degradation, and it is what the table's last row
 means.
 
 ------------------

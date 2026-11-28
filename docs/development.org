@@ -70,7 +70,8 @@ the same compiler and libraries as the release.  They are slower than a local
   rust/src/bar.rs           BarSettings and the typed bar
   rust/src/barfactory.rs    kind name -> module constructor
   rust/src/*bar.rs          one reading/widget per module kind
-  rust/src/*panel.rs        launcher, network, notifications and other surfaces
+  rust/src/*panel.rs        launcher, network and other surfaces
+  rust/src/daemons.rs       Dusk, Mural and Chime child lifecycle
   rust/src/*policy.rs       decisions that can be tested with plain values
   scheme/whelk/*.scm        the configuration DSL, presets, defaults, themes
 #+end_src
@@ -90,7 +91,7 @@ that can answer its question.
 | Widget-backed models | =bar.rs=, =barmodules.rs=, =menusearch.rs=, =networkpanel.rs= | readings, menu trees and panel data without a compositor |
 | Shell + Guile | =config.rs=, =scheme.rs= and the custom-harness test in =tests/guile.rs= | the real Scheme modules, one Guile handle and repeated loads |
 
-The full suite is 499 tests; =tests/guile.rs= runs its own harness outside
+The full suite is 406 tests; =tests/guile.rs= runs its own harness outside
 libtest and is not part of that number.  Most of it is ordinary Cargo:
 
 #+begin_src sh
@@ -229,7 +230,7 @@ module, and test its model and geometry before its pixels.
 * Debugging the shell
 
 #+begin_src sh
-  whelk --check-config          # load the config, print the bar/wallpaper policy
+  whelk --check-config          # load the config, print the bar/wallpaper/night-light policy
   whelk --print-css             # the CSS each configured bar would wear
   whelk --status                # session, logind, tools, each module's blank reason
   whelk --check-lock            # hasp's authentication candidates and policy

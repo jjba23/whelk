@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use whelk_rs::guile::{Guile, scheme_string_literal};
-use whelk_rs::wallpaper::{Animation, Fit};
+use whelk_rs::settings::{Animation, Fit};
 
 fn scheme_dirs() -> Vec<PathBuf> {
     vec![
@@ -45,10 +45,7 @@ fn guile_reads_the_real_shell_wallpaper_settings() {
               #:ken-burns? #t
               #:video? #f
               #:mute-video? #f
-              #:current "/walls/start.avif"
-              #:picker-width 1200
-              #:picker-height 700
-              #:picker-columns 5)
+              #:current "/walls/start.avif")
  #:idle (idle-settings #:lock-after 300)
  #:bars (list (bar #:name 'rust-test
                     #:height 40
@@ -94,9 +91,6 @@ fn guile_reads_the_real_shell_wallpaper_settings() {
     assert!(!settings.video);
     assert!(!settings.mute_video);
     assert_eq!(settings.current, Some(PathBuf::from("/walls/start.avif")));
-    assert_eq!(settings.picker_width, 1200);
-    assert_eq!(settings.picker_height, 700);
-    assert_eq!(settings.picker_columns, 5);
 
     assert_eq!(
         guile

@@ -27,8 +27,8 @@ use std::path::{Path, PathBuf};
 use crate::bar::BarSettings;
 use crate::frost::Frost;
 use crate::menuapps::{self, MenuSources};
-use crate::nightlight::Config as NightLightConfig;
-use crate::settings::{ClipboardSettings, SchemeValue, WallpaperSettings};
+use crate::settings::NightLightSettings as NightLightConfig;
+use crate::settings::{ClipboardSettings, NightLightMode, SchemeValue, WallpaperSettings};
 use crate::startmenu::MenuEntry;
 use bibelot::WidgetConfig;
 use flit::style::LauncherSettings;
@@ -552,42 +552,6 @@ impl Guile {
         Ok(WallpaperSettings::from_alist(&values))
     }
 
-    /// Save the picture chosen in the picker as the configuration's
-    /// `wallpaper-selected` GUI preference, the key `(whelk prefs)` layers over
-    /// `#:current` on the next start.  The primary settings file is untouched.
-    pub fn remember_wallpaper(
-        &self,
-        config_path: &Path,
-        wallpaper: &Path,
-    ) -> Result<(), GuileError> {
-        self.load_config(config_path)?;
-
-        let config = config_path
-            .to_str()
-            .ok_or_else(|| GuileError::Evaluation("settings path is not valid UTF-8".to_owned()))?;
-        let choice = wallpaper.to_str().ok_or_else(|| {
-            GuileError::Evaluation("wallpaper path is not valid UTF-8".to_owned())
-        })?;
-        let code = format!(
-            "(begin (use-modules (whelk prefs)) (save-preference! {} 'wallpaper-selected {}))",
-            scheme_string_literal(config),
-            scheme_string_literal(choice)
-        );
-        let answer = self.eval_string(&code)?;
-
-        if answer.trim() == "#t" {
-            // The choice is an override the next load reads: forget the
-            // remembered evaluation so it is part of it.
-            self.invalidate_config();
-
-            return Ok(());
-        }
-
-        Err(GuileError::Evaluation(format!(
-            "saving the wallpaper choice answered {answer}"
-        )))
-    }
-
     /// Save one GUI override through `(whelk prefs)`, with the value written as
     /// the Scheme it will be read back as: `#t`, `12`, `0.75`, `"Inter"` or
     /// `'cua`.  The key is a plain preference symbol, so anything else is
@@ -766,9 +730,9 @@ impl Guile {
             configured: fields[0] == "1",
             enabled: fields[1] == "1",
             mode: if fields[2] == "always" {
-                crate::nightlight::Mode::Always
+                NightLightMode::Always
             } else {
-                crate::nightlight::Mode::Scheduled
+                NightLightMode::Scheduled
             },
             temperature: fields[3].parse().unwrap_or(3400),
             start_minute: fields[4].parse().unwrap_or(19 * 60),

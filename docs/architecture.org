@@ -21,7 +21,7 @@ flowchart TD
     subgraph boundary["the boundary"]
         G["rust/src/guile.rs<br/>the only safe interface to SCM"]
         SYS["rust/src/guile/sys.rs<br/>reviewed libguile declarations"]
-        CFG["rust/src/config.rs<br/>LoadedConfig, bars, wallpaper, menu"]
+        CFG["rust/src/config.rs<br/>LoadedConfig, bars, wallpaper policy, menu"]
     end
 
     subgraph shell["Rust - what the shell runs"]
@@ -31,8 +31,8 @@ flowchart TD
         LAUNCH["flit<br/>card, modes, data, ranking"]
         BARFACTORY["barfactory.rs<br/>the host's module table"]
         MODULES["*bar.rs<br/>WheLK-only readings"]
-        SURFACES["notificationcenter.rs, networkpanel.rs,<br/>bibelot cards"]
-        POLICY["settings.rs, wallpaper.rs, format.rs,<br/>session.rs, workspaces.rs, ..."]
+        SURFACES["networkpanel.rs, daemons.rs,<br/>bibelot cards"]
+        POLICY["settings.rs, format.rs,<br/>session.rs, workspaces.rs, ..."]
         STYLE["style.rs<br/>the generated skin"]
     end
 
@@ -80,7 +80,8 @@ flowchart TD
   rust/src/supervisor.rs  child lifetime and the pure restart decision
   rust/src/posix.rs       the audited signal, kill and getpid calls
   rust/src/ui.rs          one bar set, its reload and monitor model, the idle
-                          manager, notifications and the shell actions
+                          manager and the shell actions
+  rust/src/daemons.rs     child lifetime for Dusk, Mural and Chime
   sill                    a bar = edge, layer, fold, auto-hide, host, global
                           menu, session/window tracking, taskbar and clock
   rust/src/barfactory.rs  the host's table; delegates bar-owned kinds
@@ -88,8 +89,8 @@ flowchart TD
   rust/src/style.rs       the generated skin every surface wears
        |
   flit                    the launcher card, its data and host boundary
-  rust/src/notificationcenter.rs, networkpanel.rs, wallpaperpicker.rs
-                          the independently presented surfaces
+  rust/src/networkpanel.rs
+                          the independently presented network surface
   bibelot::Widgets        the desktop cards, vendored as a pinned snapshot
 #+end_src
 
@@ -107,8 +108,9 @@ flowchart TD
   global menu, window/workspace tracking, taskbar and clock; =ui.rs= supplies
   the remaining shell modules and the shell's stylesheet.  =StandardHost= is
   the same bar without WheLK.  Launchers,
-  panels and notifications use the same surface vocabulary without pretending
-  to be a bar; the lock screen is hasp's, in another process.
+  panels use the same surface vocabulary without pretending to be a bar; the
+  lock screen is hasp's, the notification daemon is Chime's, and the background
+  and night light are Mural's and Dusk's, each in another process.
 - *CSS is structure plus skin.*  =resources/css/whelk.css= is no longer a
   compiled resource; the Rust surfaces generate their structural and thematic
   CSS in =style.rs= and the per-surface modules, scoped to each window id.

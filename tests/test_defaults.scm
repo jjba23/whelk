@@ -192,14 +192,13 @@
                    units))))
 
 ;; The reference's right half, in its order: the media and desktop items, the
-;; hardware readouts, the status icons, then search and the clock.  The
-;; clipboard and do-not-disturb tiles are whelk's own modules, so the defaults
-;; ask the shell for their state instead of querying another program.
+;; hardware readouts, the status icons, then search and the clock.  Notifications,
+;; the night light and the wallpaper are separate programs now, so they are not
+;; bar kinds.
 (check "the right half keeps the reference's order"
        (equal? (kinds (bar-config-modules-right built-in))
-               '(mpris clipboard custom dnd custom custom memory audio keyboard
-                 battery power-profile wifi bluetooth tray notifications wallpaper
-                 custom clock)))
+               '(mpris clipboard custom custom custom memory audio keyboard
+                 battery power-profile wifi bluetooth tray custom clock)))
 
 ;; The readings that are consulted rather than glanced at -- the load, the ways
 ;; into the machine's own tools, the keyboard layout and the brightness -- live

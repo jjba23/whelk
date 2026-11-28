@@ -120,12 +120,10 @@ file cannot leave the shell with a half-applied look."
     bar-flare
     launcher-width launcher-height launcher-icon-size launcher-font-scale
     wifi-show-ssid? wifi-interval
-    notifications-show-count?
     menu-shortcuts? menu-app-name? menu-accelerator-style
     tray-max-items clock-format
     night-light-enabled? night-light-mode night-light-temperature
     night-light-start night-light-end night-light-transition
-    wallpaper-selected
     preset
     launcher-default-mode
     launcher-key-window launcher-key-run launcher-key-calc launcher-key-file
@@ -455,12 +453,6 @@ settings window numbers it."
      (let ((mod (set-option-if-present mod prefs
                                        'wifi-show-ssid? 'show-ssid?)))
        (set-option-if-present mod prefs 'wifi-interval 'interval)))
-    ((notifications)
-     (let ((pair (assq 'notifications-show-count? prefs)))
-       (if pair
-           (module-set-option mod 'format
-                              (if (cdr pair) "{icon} {count}" "{icon}"))
-           mod)))
     ((menu)
      (let ((mod (set-option-if-present mod prefs
                                        'menu-shortcuts? 'shortcuts?)))

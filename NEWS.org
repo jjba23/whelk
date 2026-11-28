@@ -9,6 +9,32 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.58.0 (2026-11-28)
+
+*** Changed
+
+- *The night light, wallpaper and notifications are separate programs.*  WheLK
+  no longer links or draws any of the three engines.  It starts [[https://github.com/jjba23/dusk][Dusk]] for
+  =(night-light ...)=, [[https://github.com/jjba23/mural][Mural]] for =(wallpaper-settings ...)= and
+  [[https://github.com/jjba23/chime][Chime]] for notifications, each as its own process with its own state.  The
+  programs are found through =DUSK_BIN=, =MURAL_BIN= and =CHIME_BIN=, beside
+  the whelk executable, or on =PATH=; a disabled policy starts nothing.
+- The configuration keys keep their names and meanings.  WheLK translates them
+  into the daemons' command lines and restarts Dusk or Mural only when their
+  policy changes; a bar style change restarts Chime with a fresh stylesheet.
+  =whelk --night-light= flips the setting and restarts Dusk, and
+  =whelk --notifications= forwards to =chime --toggle=.
+- The built-in wallpaper picker, notification centre and do-not-disturb
+  handling are gone, with their preference pages, bar modules (=dnd=,
+  =notifications= and =wallpaper=), desktop-menu rows and Scheme constructors.
+  Use Mural and Chime directly for their own surfaces.
+
+*** Verified
+
+- The full WheLK workspace suite, including the Scheme defaults, preferences
+  and wallpaper tests.
+- =cargo fmt --all --check= and clippy with =-D warnings=.
+
 ** v0.57.0 (2026-11-28)
 
 *** Changed

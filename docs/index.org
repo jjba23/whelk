@@ -21,15 +21,15 @@ flowchart TD
     START --> CONFIG["configuration.org<br/>settings.scm, bar keys, overrides, presets, REPL"]
     START --> USAGE["usage documents<br/>launcher, clipboard, notifications, network, tray"]
 
-    CONFIG --> MODULES["modules.org<br/>the twenty-seven kinds and their options"]
+    CONFIG --> MODULES["modules.org<br/>the twenty-four kinds and their options"]
     CONFIG --> WIDGETS["widgets.org<br/>Golden Gate cards"]
     CONFIG --> THEMES["themes.org<br/>twelve palettes"]
     CONFIG --> MATERIALS["materials.org<br/>frosted glass, compositor blur"]
     CONFIG --> MENUS["menus.org<br/>the shell menu and the global menu"]
-    CONFIG --> WALL["wallpaper.org<br/>engine, picker, rotation"]
+    CONFIG --> WALL["wallpaper.org<br/>Mural policy and command line"]
 
     USAGE --> LOCK["lock-screen.org"]
-    USAGE --> IDLE["idle.org<br/>idle timer, inhibitors, do not disturb"]
+    USAGE --> IDLE["idle.org<br/>idle timer and inhibitors"]
 
     MODULES --> ARCH["architecture.org<br/>the source tree and its boundaries"]
     ARCH --> LIFE["lifecycle.org<br/>startup, reload, refresh, lock, shutdown"]
@@ -58,14 +58,14 @@ flowchart TD
 | [[file:themes.org][Themes]]                     | the twelve palettes and what each one sets                               |
 | [[file:materials.org][Materials]]                 | frosted glass, the =#:frost= keys, and the layer rules niri, Hyprland and SwayFX need |
 | [[file:menus.org][Menus]]                      | the shell menu and the focused application's File/Edit/View               |
-| [[file:wallpaper.org][Wallpaper]]                  | the background engine, its Scheme policy, transitions and the picker      |
+| [[file:wallpaper.org][Wallpaper]]                  | the Scheme policy handed to the separate Mural program                     |
 | [[file:launcher.org][The launcher]]               | the eleven modes, the card's geometry, the menu script protocol           |
 | [[file:clipboard.org][The clipboard]]              | what is stored, how it comes back, memory, persistence, locking           |
-| [[file:notifications.org][Notifications]]              | the daemon, toasts, the grouped centre, actions, do-not-disturb           |
+| [[file:notifications.org][Notifications]]              | Chime, the separate notification daemon                                   |
 | [[file:network.org][The network panel]]          | Wi-Fi and Bluetooth through =nmcli= and =bluetoothctl=                     |
 | [[file:tray.org][The tray]]                   | StatusNotifierItems, their context menus and the chevron                  |
 | [[file:lock-screen.org][The lock screen]]            | the optional hasp program, how whelk finds it and what changes without it |
-| [[file:idle.org][Idle, inhibitors, DND]]      | the one idle timer, the presentation inhibitor, why the screen blanked    |
+| [[file:idle.org][Idle and inhibitors]]        | the one idle timer, the presentation inhibitor, why the screen blanked    |
 | [[file:sessions.org][Sessions]]                  | niri, sway, Hyprland, river and X11: what each one can do                 |
 | [[file:portability.org][Portability]]               | what whelk needs from the system, what it does without it, and Void Linux |
 | [[file:parity.org][Parity with Waybar]]        | the reference bar, module by module                                      |

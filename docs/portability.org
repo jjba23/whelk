@@ -86,7 +86,7 @@ with no login manager is ended by the compositor itself.
 | Bluetooth              | =bluetoothctl= (BlueZ)                                      | the panel says BlueZ did not answer                      |
 | Media players          | MPRIS on the session bus                                    | the module hides                                         |
 | Power profiles         | =power-profiles-daemon= and =powerprofilesctl=              | the module hides                                         |
-| Night light            | =wlr-gamma-control-unstable-v1=, or RandR on X11            | the picker explains that this display refuses gamma      |
+| Night light            | Dusk; =wlr-gamma-control-unstable-v1=, or RandR on X11       | Dusk logs that this display refuses gamma                |
 | Weather, stocks        | =curl=                                                      | the card names curl and how to fix it              |
 | Visualizer             | =cava=                                                      | the card names cava and how to fix it              |
 | Typing accelerators    | =wtype=                                                     | rows keep their labels and lose the shortcut keys        |
@@ -129,7 +129,7 @@ shell:
   one the shell has.
 - =whelk --check-lock= -- hasp's report: which PAM service it would use, and why.
 - =whelk --idle-status= -- the idle decision: the timer, whelk's own inhibitor,
-  do-not-disturb, and the system's inhibitor table from =systemd-inhibit= or
+  and the system's inhibitor table from =systemd-inhibit= or
   =elogind-inhibit=.
 
 For the rest, the diagnostic is the same one the module makes: =command -v

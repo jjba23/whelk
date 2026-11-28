@@ -28,6 +28,7 @@ use crate::cli::{FORWARDED_OPTIONS, Request, Requests};
 use crate::clipboard::Clipboard;
 use crate::command;
 use crate::config::{ConfigLoader, LoadedConfig};
+use crate::daemons::Daemons;
 use crate::desktopmenu::{self, DesktopCommand, DesktopMenu, DesktopMenuState};
 use crate::frost;
 use crate::idle::Idle;
@@ -35,23 +36,19 @@ use crate::launcherhost::{FlitLauncherHost, launcher_style};
 use crate::launcherpanel::Launcher;
 use crate::menuapps::MenuSources;
 use crate::networkpanel::NetworkPanel;
-use crate::notificationcenter::NotificationCenter;
-use crate::notifications::NotificationService;
 use crate::osd::Osd;
 use crate::preferences::{self, PreferenceValue, Preferences, ReadFn, ReloadFn, SaveFn, Snapshot};
 use crate::session::Session;
 use crate::sources;
 use crate::startmenu::MenuEntry;
 use crate::style;
-use crate::wallpapermenu::WallpaperMenu;
-use crate::wallpaperpicker::Picker;
 use bibelot::Widgets;
 
 const CONFIG_RELOAD_DEBOUNCE: Duration = Duration::from_millis(250);
 
 thread_local! {
-    /// One manager owns the idle timer, its logind inhibitor and DND, for as
-    /// long as the shell runs.
+    /// One manager owns the idle timer and its logind inhibitor for as long as
+    /// the shell runs.
     static IDLE: std::cell::RefCell<Option<Idle>> = const { std::cell::RefCell::new(None) };
     /// How a bar writes a shelf state back to the GUI preferences, installed
     /// once by the shell: a chevron that the reader opened must stay open
@@ -219,7 +216,6 @@ pub fn run(mut loader: ConfigLoader, config_label: String) -> gtk::glib::ExitCod
     add_simple_action(&application, &slot, "reveal-bar", Request::Reveal);
     add_simple_action(&application, &slot, "settings", Request::Settings);
     add_simple_action(&application, &slot, "notifications", Request::Notifications);
-    add_simple_action(&application, &slot, "dnd", Request::Dnd);
     add_simple_action(&application, &slot, "night-light", Request::NightLight);
     add_simple_action(&application, &slot, "inhibit", Request::Inhibit(None));
     add_string_action(&application, &slot, "launcher", |value| {
@@ -257,9 +253,7 @@ fn requests_from(command_line: &gtk::gio::ApplicationCommandLine) -> Requests {
         session_menu: flag("session-menu"),
         settings: flag("settings"),
         about: flag("about"),
-        wallpaper_picker: flag("wallpaper-picker"),
         notifications: flag("notifications"),
-        dnd: flag("dnd"),
         night_light: flag("night-light"),
         reveal: flag("reveal-bar"),
         preset: text("preset"),
@@ -397,9 +391,7 @@ fn perform(
                 clipboard.restart();
             }
         }
-        Request::WallpaperPicker => shell.borrow().show_picker(),
-        Request::Notifications => NotificationCenter::toggle_current(),
-        Request::Dnd => toggle_dnd(),
+        Request::Notifications => crate::daemons::toggle_chime(),
         Request::NightLight => {
             let enabled = shell.borrow_mut().toggle_night_light();
 
@@ -463,7 +455,7 @@ fn perform_desktop_command(
     match command {
         DesktopCommand::Launcher(mode) => Launcher::show_current(Some(mode)),
         DesktopCommand::Clipboard => Launcher::show_current(Some("clipboard")),
-        DesktopCommand::Notifications => NotificationCenter::toggle_current(),
+        DesktopCommand::Notifications => crate::daemons::toggle_chime(),
         DesktopCommand::Settings => present_preferences(shell),
         DesktopCommand::About => {
             let (style, label) = {
@@ -487,23 +479,9 @@ fn perform_desktop_command(
         DesktopCommand::NightLight => {
             shell.borrow_mut().toggle_night_light();
         }
-        DesktopCommand::Dnd => toggle_dnd(),
         DesktopCommand::Inhibit => toggle_inhibit(None),
         DesktopCommand::Reload => shell.borrow_mut().reload(),
         DesktopCommand::Quit => application.quit(),
-        DesktopCommand::WallpaperNext => {
-            shell.borrow_mut().step_wallpaper(1, false);
-        }
-        DesktopCommand::WallpaperPrevious => {
-            shell.borrow_mut().step_wallpaper(-1, false);
-        }
-        DesktopCommand::WallpaperShuffle => {
-            shell.borrow_mut().step_wallpaper(1, true);
-        }
-        DesktopCommand::WallpaperPicker => shell.borrow().show_picker(),
-        // The menu opens the thumbnail collection itself, at the place it was
-        // opened, and never sends this row to the shell.
-        DesktopCommand::WallpaperCollection => {}
         DesktopCommand::ToggleWidgets => {
             shell.borrow_mut().toggle_widgets();
         }
@@ -531,14 +509,11 @@ struct Shell {
     monitor_watch: Option<(gtk::gio::ListModel, gtk::glib::SignalHandlerId)>,
     reload_source: Option<gtk::glib::SourceId>,
     monitor_rebuild_pending: bool,
-    notifications: Option<NotificationService>,
     clipboard: Option<Clipboard>,
-    center: Option<NotificationCenter>,
+    daemons: Daemons,
     network: Option<NetworkPanel>,
     launcher: Option<Launcher>,
     osd: Option<Osd>,
-    picker: Option<Picker>,
-    wallpaper_menu: Option<WallpaperMenu>,
     desktop_menu: Option<DesktopMenu>,
     desktop: Vec<gtk::Window>,
     preferences: Option<Preferences>,
@@ -564,14 +539,6 @@ impl Shell {
         crate::hasp::watch_logind();
         start_idle(loaded.idle_lock_after);
 
-        // The notification service shares the idle manager's DND flag.  It is
-        // installed before the first bar is built so the notifications and
-        // dnd modules see their reading immediately.
-        let notifications = NotificationService::new(idle());
-
-        notifications.start();
-        NotificationService::install(Some(notifications.clone()));
-
         // The clipboard starts before the first bar so its module and the
         // launcher see the same live history from the beginning.
         let clipboard = Clipboard::new(loaded.clipboard.clone());
@@ -580,14 +547,13 @@ impl Shell {
         Clipboard::install(Some(clipboard.clone()));
 
         let osd_style = loaded.bars.first().cloned().unwrap_or_default();
-        let center = NotificationCenter::new(application, &notifications, &osd_style);
         let network = NetworkPanel::new(application, &osd_style);
         let launcher_skin = launcher_style(&osd_style, loaded.launcher);
         let launcher_host = Rc::new(FlitLauncherHost::new(Some(clipboard.clone())));
         let launcher = Launcher::new(application, &launcher_skin, launcher_host);
         let osd = Osd::new(application, &osd_style);
+        let daemons = Daemons::start(&loaded, &osd_style);
 
-        NotificationCenter::install(Some(center.clone()));
         NetworkPanel::install(Some(network.clone()));
         Launcher::install(Some(launcher.clone()));
         Osd::install(Some(osd.clone()));
@@ -604,14 +570,11 @@ impl Shell {
             monitor_watch: None,
             reload_source: None,
             monitor_rebuild_pending: false,
-            notifications: Some(notifications),
             clipboard: Some(clipboard),
-            center: Some(center),
+            daemons,
             network: Some(network),
             launcher: Some(launcher),
             osd: Some(osd),
-            picker: None,
-            wallpaper_menu: None,
             desktop_menu: None,
             desktop: Vec::new(),
             preferences: None,
@@ -622,50 +585,6 @@ impl Shell {
             let mut state = shell.borrow_mut();
 
             state.rebuild();
-        }
-
-        // The night light opens its own display connection and follows the
-        // configuration from here; a session whose server has no gamma table
-        // logs why and keeps the setting for one that does.
-        {
-            let config = shell.borrow().loaded.night_light.clone();
-
-            crate::nightlight::start(config);
-        }
-
-        // The picker is created hidden: a `--wallpaper-picker` run, a menu row
-        // or the shell's own action presents it, and a chosen picture is
-        // saved as the GUI preference the loader already knows how to read.
-        {
-            let weak = Rc::downgrade(&shell);
-            let on_choose: Rc<dyn Fn(&Path)> = Rc::new(move |path| {
-                if let Some(shell) = weak.upgrade() {
-                    shell.borrow_mut().choose_wallpaper(path);
-                }
-            });
-            let (style, wallpaper) = {
-                let state = shell.borrow();
-
-                (
-                    state.loaded.bars.first().cloned().unwrap_or_default(),
-                    state.loaded.wallpaper.clone(),
-                )
-            };
-            let picker = Picker::new(application, &style, &wallpaper, Rc::clone(&on_choose));
-            let browse_weak = Rc::downgrade(&shell);
-            let on_browse: Rc<dyn Fn()> = Rc::new(move || {
-                if let Some(shell) = browse_weak.upgrade() {
-                    shell.borrow().show_picker();
-                }
-            });
-            let menu = WallpaperMenu::new(application, &style, &wallpaper, on_choose, on_browse);
-
-            crate::wallpapermenu::install(Some(menu.clone()));
-
-            let mut state = shell.borrow_mut();
-
-            state.picker = Some(picker);
-            state.wallpaper_menu = Some(menu);
         }
 
         // The desktop's own menu: the same surface a right click on the empty
@@ -682,18 +601,12 @@ impl Shell {
 
                 DesktopMenuState {
                     night_light: shell.loaded.night_light.enabled,
-                    dnd: idle.as_ref().map(|idle| idle.has_dnd()).unwrap_or(false),
                     inhibited: idle
                         .as_ref()
                         .map(|idle| idle.is_inhibited())
                         .unwrap_or(false),
                     widgets_visible: shell.widgets.visible(),
                     widget_count: shell.widgets.count(),
-                    wallpaper: crate::wallpaper_surface::selected()
-                        .or_else(|| shell.loaded.wallpaper.current.clone())
-                        .as_ref()
-                        .and_then(|path| path.file_name())
-                        .map(|name| name.to_string_lossy().into_owned()),
                 }
             });
             let command_shell = Rc::downgrade(&shell);
@@ -740,10 +653,6 @@ impl Shell {
 
         watch_config(&shell);
         watch_monitors(&shell);
-
-        let wallpaper = shell.borrow().loaded.wallpaper.clone();
-
-        crate::wallpaper_surface::present(application, &wallpaper);
 
         shell
     }
@@ -797,8 +706,8 @@ impl Shell {
             eprintln!("whelk: no bar matches the current monitor model; waiting for an output");
         }
 
-        // The background's input half: one transparent surface per output, so a
-        // right click on an empty desktop can offer the wallpapers.
+        // The desktop's input half: one transparent surface per output, so a
+        // right click on an empty desktop can offer the shell menu.
         self.desktop = crate::desktop::present(&application, &monitors);
 
         // The cards are placed around the bars, so they are rebuilt with them:
@@ -829,11 +738,6 @@ impl Shell {
     fn reload(&mut self) {
         match self.loader.load() {
             Ok(loaded) => {
-                // A bar-only save (the settings window writes one on every
-                // control) must not restart the background; a wallpaper change
-                // in the file is a repaint, as the C engine does on reload.
-                let wallpaper_changed = loaded.wallpaper != self.loaded.wallpaper;
-
                 self.loaded = loaded;
                 self.config_label = self.loader.label();
                 // A new finish repaints every pane below; a reload that did not
@@ -842,10 +746,6 @@ impl Shell {
                 start_idle(self.loaded.idle_lock_after);
 
                 let style = self.loaded.bars.first().cloned().unwrap_or_default();
-
-                if let Some(center) = self.center.as_ref() {
-                    center.set_style(&style);
-                }
 
                 if let Some(network) = self.network.as_ref() {
                     network.set_style(&style);
@@ -863,37 +763,16 @@ impl Shell {
                     osd.set_style(&style);
                 }
 
-                if let Some(picker) = self.picker.as_ref() {
-                    picker.set_style(&style);
-                }
-
-                if let Some(menu) = self.wallpaper_menu.as_ref() {
-                    menu.set_style(&style);
-                    menu.set_settings(&self.loaded.wallpaper);
-                }
-
                 if let Some(menu) = self.desktop_menu.as_ref() {
                     menu.set_style(&style);
                 }
 
                 self.rebuild();
-
-                crate::nightlight::update(self.loaded.night_light.clone());
-
-                if wallpaper_changed && let Some(application) = self.application.upgrade() {
-                    crate::wallpaper_surface::present(&application, &self.loaded.wallpaper);
-                }
+                self.daemons.update(&self.loaded, &style);
             }
             Err(error) => {
                 eprintln!("whelk: configuration reload failed: {error}; keeping the previous bars");
             }
-        }
-    }
-
-    /// Present the wallpaper picker from a forwarded request.
-    fn show_picker(&self) {
-        if let Some(picker) = self.picker.as_ref() {
-            picker.show(&self.loaded.wallpaper);
         }
     }
 
@@ -936,39 +815,6 @@ impl Shell {
         }
     }
 
-    /// Step the wallpaper collection by one picture without a picker.
-    ///
-    /// The collection is re-read from the configuration, so a file added since
-    /// the shell started is already in the walk.  A shuffle picks a picture
-    /// that is not the one on screen; a signed step wraps at both ends.
-    fn step_wallpaper(&mut self, by: i32, shuffle: bool) -> bool {
-        let settings = self.loaded.wallpaper.clone();
-        let items = crate::collection::collect(
-            &settings.paths,
-            settings.current.as_deref(),
-            settings.video,
-        );
-        // The live wallpaper engine may have rotated since the settings were
-        // read; the menu must step from the picture actually on screen.
-        let current = crate::wallpaper_surface::selected()
-            .or_else(|| settings.current.clone())
-            .or_else(|| items.first().map(|item| item.path.clone()));
-        let seed = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos() as u64)
-            .unwrap_or(0x9e37_79b9_7f4a_7c15);
-        let next = crate::rotation::step_path(&items, current.as_deref(), by, shuffle, seed);
-
-        match next {
-            Some(path) => {
-                self.choose_wallpaper(&path);
-
-                true
-            }
-            None => false,
-        }
-    }
-
     /// Show or hide every desktop card without rebuilding the set.
     fn toggle_widgets(&mut self) {
         let visible = !self.widgets.visible();
@@ -976,41 +822,17 @@ impl Shell {
         self.widgets.set_visible(visible);
     }
 
-    /// Save the picture chosen in the picker as the configuration's GUI
-    /// preference and repaint the background now, so the choice is both what
-    /// this session shows and what the next one starts on.
-    fn choose_wallpaper(&mut self, path: &Path) {
-        let mut settings = self.loaded.wallpaper.clone();
-
-        settings.current = Some(path.to_path_buf());
-
-        if let Err(error) = self.loader.remember_wallpaper(path) {
-            eprintln!("whelk: could not save the wallpaper choice: {error}");
-        }
-
-        if let Some(application) = self.application.upgrade() {
-            crate::wallpaper_surface::present(&application, &settings);
-        }
-
-        self.loaded.wallpaper = settings;
-    }
-
     fn teardown(&mut self) {
-        crate::nightlight::stop();
-
         Osd::install(None);
         Launcher::install(None);
-        crate::wallpapermenu::install(None);
         NetworkPanel::install(None);
-        NotificationCenter::install(None);
         Clipboard::install(None);
-        NotificationService::install(None);
+
+        self.daemons.stop();
 
         SHELF_SAVE.with(|slot| *slot.borrow_mut() = None);
 
         self.preferences.take();
-        self.picker.take();
-        self.wallpaper_menu.take();
 
         desktopmenu::install(None);
         self.desktop_menu.take();
@@ -1021,12 +843,7 @@ impl Shell {
         }
         self.launcher.take();
         self.network.take();
-        self.center.take();
         self.osd.take();
-
-        if let Some(service) = self.notifications.take() {
-            service.shutdown();
-        }
 
         if let Some(source) = self.reload_source.take() {
             sources::remove(source);
@@ -1343,14 +1160,6 @@ fn start_idle(lock_after: i32) {
     });
 }
 
-/// The idle manager's DND flag, flipped from the command line or the
-/// `dnd` application action.
-fn toggle_dnd() {
-    if let Some(idle) = idle() {
-        idle.set_dnd(!idle.has_dnd());
-    }
-}
-
 /// Take or release the logind presentation inhibitor, with the C default
 /// reason when the command line did not supply one.
 fn toggle_inhibit(reason: Option<&str>) {
@@ -1366,7 +1175,7 @@ fn toggle_inhibit(reason: Option<&str>) {
     }
 }
 
-/// The idle manager's own account of its timer, inhibitor and DND state.
+/// The idle manager's own account of its timer and inhibitor state.
 fn idle_status() -> String {
     idle()
         .map(|idle| idle.describe())

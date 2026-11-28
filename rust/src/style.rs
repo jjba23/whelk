@@ -298,12 +298,7 @@ fn append_shadow(output: &mut String, bar: &BarSettings, frost: &frost::Frost) {
 fn floating(root_class: &str) -> bool {
     matches!(
         root_class,
-        "whelk-panel"
-            | "whelk-toast-stack"
-            | "flit"
-            | "whelk-wallpaper-picker"
-            | "whelk-wallpaper-menu"
-            | "settings-page"
+        "whelk-panel" | "whelk-toast-stack" | "flit" | "settings-page"
     )
 }
 

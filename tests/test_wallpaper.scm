@@ -4,7 +4,7 @@
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 ;; The wallpaper is configuration before it is a surface: a path list, a
-;; rotation interval, a transition and a picker size.  These checks pin the
+;; rotation interval and a transition.  These checks pin the
 ;; constructor's normalisation, the alist the bridge reads, and the fact that
 ;; saving an unrelated GUI preference does not drop the wallpaper policy.
 
@@ -51,10 +51,7 @@
                       #:fit 'contain
                       #:ken-burns? #t
                       #:video? #f
-                      #:current "~/Walls/start.avif"
-                      #:picker-width 1200
-                      #:picker-height 700
-                      #:picker-columns 5))
+                      #:current "~/Walls/start.avif"))
 
 (check "a home-relative path is expanded"
        (equal? (assq-ref custom 'paths)
@@ -70,15 +67,10 @@
 (check "the starting picture is expanded too"
        (equal? (assq-ref custom 'current)
                (string-append state-dir "/Walls/start.avif")))
-(check "the picker geometry is kept"
-       (and (= (assq-ref custom 'picker-width) 1200)
-            (= (assq-ref custom 'picker-height) 700)
-            (= (assq-ref custom 'picker-columns) 5)))
-
 ;; A typo is a default, not a broken shell.
 (define typo
   (wallpaper-settings #:animation 'explode #:fit 'stretch
-                      #:interval -4 #:picker-columns 40))
+                      #:interval -4))
 
 (check "an unknown animation falls back to crossfade"
        (eq? (assq-ref typo 'animation) 'crossfade))
@@ -86,9 +78,6 @@
        (eq? (assq-ref typo 'fit) 'cover))
 (check "a negative interval stops the clock"
        (= (assq-ref typo 'interval) 0))
-(check "the column count is clamped"
-       (= (assq-ref typo 'picker-columns) 12))
-
 ;; The shape the C bridge reads.
 (define alist (shell-wallpaper->alist))
 (check "the bridge sees an empty policy before one is registered"

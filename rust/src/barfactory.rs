@@ -25,21 +25,18 @@ use crate::characterbar;
 use crate::clipboardbar;
 use crate::cpubar;
 use crate::custombar;
-use crate::dndbar;
 use crate::inhibitbar;
 use crate::keyboardbar;
 use crate::languagebar;
 use crate::memorybar;
 use crate::menuapps::MenuSources;
 use crate::mprisbar;
-use crate::notificationsbar;
 use crate::powerprofilebar;
 use crate::schemebar;
 use crate::session::Session;
 use crate::startbar;
 use crate::startmenu::MenuEntry;
 use crate::traybar;
-use crate::wallpaperbar;
 use crate::wifibar;
 
 /// The session, bar material and loaded shell menu a factory may need.  A
@@ -115,7 +112,6 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("clipboard", clipboardbar::module),
     ("cpu", cpubar::module),
     ("custom", custombar::module),
-    ("dnd", dndbar::module),
     ("inhibit", inhibitbar::module),
     ("keyboard", keyboardbar::module),
     ("language", languagebar::module),
@@ -123,13 +119,11 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("memory", memorybar::module),
     ("menu", bar_menu),
     ("mpris", mprisbar::module),
-    ("notifications", notificationsbar::module),
     ("power-profile", powerprofilebar::module),
     ("scheme", schemebar::module),
     ("start", startbar::module),
     ("tasks", bar_tasks),
     ("tray", traybar::module),
-    ("wallpaper", wallpaperbar::module),
     ("wifi", wifibar::module),
     ("window", bar_window),
     ("workspaces", bar_workspaces),

@@ -42,7 +42,7 @@ pub struct LoadedConfig {
     /// The cards' structural theme, read from `(bibelot theme)`.
     pub widget_theme: bibelot::Theme,
     /// The night light the display server should carry, overrides included.
-    pub night_light: crate::nightlight::Config,
+    pub night_light: crate::settings::NightLightSettings,
 }
 
 impl LoadedConfig {
@@ -59,7 +59,7 @@ impl LoadedConfig {
             menu_sources: Rc::new(MenuSources::default()),
             widgets: Vec::new(),
             widget_theme: bibelot::Theme::default(),
-            night_light: crate::nightlight::Config::default(),
+            night_light: crate::settings::NightLightSettings::default(),
         }
     }
 }
@@ -178,7 +178,7 @@ impl ConfigLoader {
         let night_light = guile.load_night_light(&self.path).unwrap_or_else(|error| {
             eprintln!("whelk: night light settings could not be loaded: {error}; leaving it off");
 
-            crate::nightlight::Config::default()
+            crate::settings::NightLightSettings::default()
         });
 
         Ok(LoadedConfig {
@@ -194,20 +194,6 @@ impl ConfigLoader {
             widget_theme,
             night_light,
         })
-    }
-
-    /// Persist a wallpaper choice through the same `(whelk prefs)` override the
-    /// settings window writes, so the shell and the settings file never
-    /// disagree about which picture is current.
-    pub fn remember_wallpaper(&self, wallpaper: &Path) -> Result<(), String> {
-        let guile = self
-            .guile
-            .as_ref()
-            .ok_or_else(|| "the configuration has not been loaded yet".to_owned())?;
-
-        guile
-            .remember_wallpaper(&self.path, wallpaper)
-            .map_err(|error| error.to_string())
     }
 
     /// A Guile handle, initialized on first use so a configuration that was
@@ -296,7 +282,7 @@ impl ConfigLoader {
     }
 
     /// The night light the window edits, defaults included.
-    pub fn night_light(&mut self) -> Option<crate::nightlight::Config> {
+    pub fn night_light(&mut self) -> Option<crate::settings::NightLightSettings> {
         let path = self.path.clone();
         let guile = self.guile_mut().ok()?;
 

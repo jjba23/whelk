@@ -239,28 +239,23 @@ and every row is one of whelk's real operations:
 | Section    | Rows                                                                 |
 |------------+----------------------------------------------------------------------|
 | Open       | Applications, Run a Command, Search Files, Calculator, Clipboard History, Notification Centre, Settings |
-| Wallpaper  | Next, Previous, Shuffle Now, Choose from Collection, Open Picker       |
-| Switches   | Night Light, Do Not Disturb, Keep Awake, Desktop Widgets             |
+| Switches   | Night Light, Keep Awake, Desktop Widgets                             |
 | Session    | Lock Screen, Sleep, Restart, Shut Down, Log Out, Session Menu         |
 | Shell      | Reload Configuration, About This System, Quit whelk                  |
 
-The menu reads its state when it opens, so the Night Light, Do Not Disturb,
-Keep Awake and Desktop Widgets rows say what is true now, and the wallpaper
-section names the picture on screen.  *Choose from Collection* opens the same
-thumbnail card the wallpaper picker uses, at the menu's own place; *Next*,
-*Previous* and *Shuffle Now* step the configured collection without opening a
-picker, and *Open Picker* is the full chooser.  *Desktop Widgets* hides or
-shows every card without rebuilding them, so the timers and the photo on
-display survive.  *Reload Configuration* is the same reload a settings save
-triggers; *Quit whelk* ends the process through GApplication, so a compositor
-that supervises the shell can start it again.
+The menu reads its state when it opens, so the Night Light, Keep Awake and
+Desktop Widgets rows say what is true now.  *Notification Centre* asks the
+separate Chime program to open; *Night Light* flips the Dusk setting; the
+wallpaper is Mural's and has no rows here.  *Desktop Widgets* hides or shows
+every card without rebuilding them, so the timers and the photo on display
+survive.  *Reload Configuration* is the same reload a settings save triggers;
+*Quit whelk* ends the process through GApplication, so a compositor that
+supervises the shell can start it again.
 
 The menu is a layer-shell surface cut to its card, on the top layer with an
 exclusive keyboard while it is open: Escape closes it, a primary click on the
 desktop closes it, and a row closes it before running its command.  It is
-scrollable and never taller than the output it opened on.  The wallpaper
-collection remains the fallback for a session with no desktop menu, so the
-right click is never a dead click.
+scrollable and never taller than the output it opened on.
 
 * Where a card's place comes from
 
@@ -301,7 +296,7 @@ The right-click menu has one pure half and one GTK half:
 state and the =DesktopCommand= each one carries -- from a =DesktopMenuState=,
 so every row is tested without a display; =rust/src/desktop.rs= opens it at the
 pointer, and =rust/src/ui.rs= performs the command with whelk's existing
-launcher, notification, idle, power, lock, settings and wallpaper machinery.
+launcher, notification, idle, power, lock and settings machinery.
 
 ------------------
 

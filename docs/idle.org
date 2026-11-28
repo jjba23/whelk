@@ -1,8 +1,8 @@
-#+title: Idle, inhibitors and do not disturb
+#+title: Idle and inhibitors
 #+subtitle: whelk documentation
 #+options: toc:nil num:nil
 
-whelk is the session's idle manager: one timer decides when to lock, one logind lock holds it back, and do-not-disturb is a flag on the same manager.
+whelk is the session's idle manager: one timer decides when to lock and one logind lock holds it back.
 
 The shell is the idle manager.  There is no separate idle daemon: whelk reads
 the logind session's =IdleHint=, runs the one countdown that decides when to
@@ -14,8 +14,8 @@ starts whelk's timer.
 A machine where whelk's process belongs to no logind session at all -- a shell
 started from a terminal in a scope logind cannot see -- gets the same treatment:
 no hint, no timer, one debug line, and a status report that says the session is
-unavailable.  The manager stays up as the owner of the DND flag and the
-presentation toggle; a missing session is a quieter shell, not a broken one.
+unavailable.  The manager stays up as the owner of the presentation toggle; a
+missing session is a quieter shell, not a broken one.
 
 The policy is one setting:
 
@@ -61,10 +61,9 @@ This is a logind idle lock, not a command to the compositor's DPMS.  It stops
 logind's idle action and whelk's timer; a compositor that blanks on its own idle
 protocol keeps that schedule unless it chooses to read logind's inhibitors.
 
-Do not disturb belongs to the same manager.  The bell's right click,
-=whelk --dnd=, the =dnd-module= and the centre all read and write that one flag.
-DND silences toasts and leaves notifications stored and counted; it deliberately
-does not pause the lock timer.  A quiet notification is not a reason to leave an
+Notifications and their do-not-disturb setting belong to the separate Chime
+program, not to this manager; see [[file:notifications.org][Notifications]].  Chime's quiet mode never
+pauses whelk's lock timer: a quiet notification is not a reason to leave an
 unattended session unlocked.
 
 The =inhibit-module= is only a readout: it runs =systemd-inhibit= and renders

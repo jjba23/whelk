@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
+use whelk_rs::settings::{Animation, Fit};
 use whelk_rs::settings::{
     ClipboardSettings, SchemeValue, WallpaperSettings, config_path_from, expand_home,
 };
-use whelk_rs::wallpaper::{Animation, Fit};
 
 fn alist(entries: &[(&str, SchemeValue)]) -> Vec<(String, SchemeValue)> {
     entries
@@ -31,9 +31,6 @@ fn defaults_match_the_c_shell() {
     assert!(settings.video);
     assert!(settings.mute_video);
     assert_eq!(settings.current, None);
-    assert_eq!(settings.picker_width, 960);
-    assert_eq!(settings.picker_height, 640);
-    assert_eq!(settings.picker_columns, 4);
 }
 
 #[test]
@@ -58,9 +55,6 @@ fn the_scheme_alist_becomes_typed_settings() {
         ("video?", SchemeValue::Bool(false)),
         ("mute-video?", SchemeValue::Bool(false)),
         ("current", SchemeValue::Text("~/Walls/start.avif".into())),
-        ("picker-width", SchemeValue::Integer(1200)),
-        ("picker-height", SchemeValue::Integer(700)),
-        ("picker-columns", SchemeValue::Integer(5)),
     ]);
 
     let settings = WallpaperSettings::with_home(&values, Some("/home/joe"));
@@ -86,9 +80,6 @@ fn the_scheme_alist_becomes_typed_settings() {
         settings.current,
         Some(std::path::PathBuf::from("/home/joe/Walls/start.avif"))
     );
-    assert_eq!(settings.picker_width, 1200);
-    assert_eq!(settings.picker_height, 700);
-    assert_eq!(settings.picker_columns, 5);
 }
 
 #[test]
@@ -120,27 +111,19 @@ fn numbers_and_geometry_are_clamped() {
         ("configured?", SchemeValue::Bool(true)),
         ("interval", SchemeValue::Integer(1)),
         ("animation-duration", SchemeValue::Integer(20_000)),
-        ("picker-width", SchemeValue::Integer(100)),
-        ("picker-height", SchemeValue::Integer(9_000)),
-        ("picker-columns", SchemeValue::Integer(40)),
     ]);
 
     let settings = WallpaperSettings::with_home(&values, None);
     assert_eq!(settings.interval_seconds, 5);
     assert_eq!(settings.animation_ms, 10_000);
-    assert_eq!(settings.picker_width, 320);
-    assert_eq!(settings.picker_height, 2160);
-    assert_eq!(settings.picker_columns, 12);
 
     let values = alist(&[
         ("interval", SchemeValue::Integer(-4)),
         ("animation-duration", SchemeValue::Integer(-2)),
-        ("picker-columns", SchemeValue::Integer(0)),
     ]);
     let settings = WallpaperSettings::with_home(&values, None);
     assert_eq!(settings.interval_seconds, 0);
     assert_eq!(settings.animation_ms, 0);
-    assert_eq!(settings.picker_columns, 1);
 
     let values = alist(&[("interval", SchemeValue::Integer(700_000))]);
     assert_eq!(

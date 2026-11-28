@@ -8,10 +8,8 @@ use std::process::ExitCode;
 
 use whelk_rs::bar::BarSettings;
 use whelk_rs::clipboard;
-use whelk_rs::collection::collect;
 use whelk_rs::config::ConfigLoader;
 use whelk_rs::hasp;
-use whelk_rs::rotation::Playlist;
 use whelk_rs::settings::default_config_path;
 use whelk_rs::{cli, frost, status, style, supervisor, ui};
 
@@ -22,7 +20,7 @@ Usage: whelk [OPTIONS]
 
 Options:
   --config PATH          Read this settings file (default: $XDG_CONFIG_HOME/whelk/settings.scm)
-  --check-config         Load the configuration, print the wallpaper policy and exit
+  --check-config         Load the configuration, print its summary and exit
   --check-lock           Ask the installed hasp how this machine would lock and
                          authenticate, then exit
   --print-css            Print the CSS generated for each configured bar and exit
@@ -42,13 +40,11 @@ Options:
   --menu COMMAND, -m     Open a menu from label<TAB>command lines
   --session-menu         Open the built-in session menu
   --settings             Open the settings window
-  --wallpaper-picker     Open the wallpaper picker
-  --notifications, -n    Open or close the notification centre
-  --dnd                  Turn do-not-disturb on or off
-  --night-light          Turn the night light on or off
+  --notifications, -n    Ask Chime to open or close the notification centre
+  --night-light          Ask Dusk to turn the night light on or off
   --inhibit              Take or release the logind idle inhibitor
   --inhibit-reason TEXT  Why the inhibitor is held
-  --idle-status          Explain the idle timer, inhibitor and DND
+  --idle-status          Explain the idle timer and inhibitor
   --network PAGE         Show the network panel: wifi or bluetooth
   --lock                 Ask the running shell to lock the screen
   --reload, -r           Re-read the settings file
@@ -59,7 +55,9 @@ Options:
 The action options are forwarded to the running shell through GApplication; a
 second whelk does not start a second bar.  `--config' belongs to the first
 process.  Locking is optional: whelk runs the separate `hasp' program, found
-through HASP_BIN or PATH, and keeps running when it is absent.
+through HASP_BIN or PATH, and keeps running when it is absent.  Dusk, Mural
+and Chime are started as separate programs, found through DUSK_BIN, MURAL_BIN
+and CHIME_BIN or PATH; the shell keeps running when one is absent.
 ";
 
 fn main() -> ExitCode {
@@ -126,23 +124,14 @@ fn run() -> Result<ExitCode, String> {
         println!("idle lock-after: {} s", loaded.idle_lock_after);
         println!("{}", loaded.clipboard.summary());
         println!("shell menu: {} row(s)", loaded.menu.len());
-
-        // Exercise the same walk the wallpaper engine will use.  A file the
-        // walker cannot see is a configuration problem worth reporting here,
-        // before the shell starts.
-        let wallpapers = collect(
-            &loaded.wallpaper.paths,
-            loaded.wallpaper.current.as_deref(),
-            loaded.wallpaper.video,
+        println!(
+            "night light: {}",
+            if loaded.night_light.enabled {
+                "enabled"
+            } else {
+                "off"
+            }
         );
-        println!("wallpapers: {}", wallpapers.len());
-
-        let mut playlist = Playlist::new(wallpapers, loaded.wallpaper.video, 0x9e37_79b9_7f4a_7c15);
-        playlist.resolve(loaded.wallpaper.current.as_deref());
-
-        if let Some(current) = playlist.selected() {
-            println!("current: {}", current.display());
-        }
 
         return Ok(ExitCode::SUCCESS);
     }

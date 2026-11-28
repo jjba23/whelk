@@ -830,11 +830,8 @@ do-not-disturb is a separate flag and never pauses this timer."
                              (ken-burns? #f)
                              (video? #t)
                              (mute-video? #t)
-                             (current #f)
-                             (picker-width 960)
-                             (picker-height 640)
-                             (picker-columns 4))
-  "Describe whelk's own wallpaper engine.
+                             (current #f))
+  "Describe the policy handed to the separate Mural program.
 
 ENABLED? lets whelk draw the background.  PATHS is a directory, a file, or a
 list of them: directories are walked (skipping hidden entries and directory
@@ -845,7 +842,7 @@ the start of a path is your home directory.
 
 INTERVAL is the seconds between automatic changes; 900 is fifteen minutes, and
 0 stops the clock.  SHUFFLE? visits the collection in a random order instead of
-its sorted one.  A manual choice through the picker resets the countdown.
+its sorted one.
 
 ANIMATION is the transition between two pictures: 'none, 'crossfade (the
 default), 'fade (through black), 'slide-left, 'slide-right, 'slide-up,
@@ -854,11 +851,7 @@ FIT is 'cover (fill the output and crop), 'contain (show the whole picture
 with black bars) or 'fill (stretch).  KEN-BURNS? slowly zooms a still picture.
 VIDEO? includes movies in the collection; MUTE-VIDEO? keeps their sound off.
 
-CURRENT is the file to start on.  The picker saves the picture you choose as a
-GUI preference, and that choice wins over CURRENT on the next start.
-
-PICKER-WIDTH, PICKER-HEIGHT and PICKER-COLUMNS are the picker card's compact
-size and its thumbnails per row; the card expands to the output from there.
+CURRENT is the file to start on.  Mural owns the rotation from there.
 
 #+begin_src scheme
   (wallpaper-settings #:enabled? #t
@@ -882,13 +875,7 @@ size and its thumbnails per row; the card expands to the output from there.
           (cons 'ken-burns? (if ken-burns? #t #f))
           (cons 'video? (if video? #t #f))
           (cons 'mute-video? (if mute-video? #t #f))
-          (cons 'current (and start (not (string-null? start)) start))
-          (cons 'picker-width
-                (wallpaper-integer picker-width 960 320 3840))
-          (cons 'picker-height
-                (wallpaper-integer picker-height 640 240 2160))
-          (cons 'picker-columns
-                (wallpaper-integer picker-columns 4 1 12)))))
+          (cons 'current (and start (not (string-null? start)) start)))))
 
 (define* (configure-shell! #:key
                            (config-path 'default)
@@ -928,10 +915,9 @@ the clock window that applies it and the fade at each end.  The empty default
 is an off filter with 3400 K from 19:00 to 07:00, so a configuration that never
 mentions it leaves the screen alone.
 
-WALLPAPER is `(wallpaper-settings)' or an alist with the same keys: whelk's
-own background, its collection, rotation and transition.  The empty default
-leaves the desktop's wallpaper alone; the picker still opens and lists what the
-configuration names.
+WALLPAPER is `(wallpaper-settings)' or an alist with the same keys: the
+policy handed to the separate Mural program, its collection, rotation and
+transition.  The empty default leaves the desktop's wallpaper alone.
 
 ENABLE-REPL? starts a Guile REPL on a Unix socket when the shell is up, which is
 how a configuration is changed without restarting the compositor:

@@ -45,9 +45,8 @@ the first one.  That is how a keybinding opens a surface:
   whelk --menu "power-menu --plain"     # label<TAB>command lines
   whelk --session-menu                  # lock, log out, sleep, restart, off
   whelk --settings                      # the settings window
-  whelk --notifications                  # open/close the centre
-  whelk --dnd                            # do not disturb on/off
-  whelk --night-light                    # night light on/off
+  whelk --notifications                  # ask Chime to open/close the centre
+  whelk --night-light                    # ask Dusk to turn the night light on/off
   whelk --reveal-bar                     # bring an auto-hiding bar back
   whelk --preset xp                      # switch preset and remember it
   whelk --preset forget                  # forget it; settings.scm decides

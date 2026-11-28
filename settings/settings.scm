@@ -83,12 +83,6 @@ Click: browse the history")
 Click: open it"
                            #:on-click "1password --silent")
 
-            ;; Do not disturb: on the bar while whelk is holding notifications.
-            (dnd-module #:icon "\uf1f6"
-                        #:format "{icon}"
-                        #:tooltip "Do not disturb is on — click to let notifications through")
-
-
             ;; Capture and the keyboard-shortcut reference.
             (custom-module #:exec "printf '\\uf030'"
                            #:interval 0
@@ -168,22 +162,6 @@ Click: next profile · Right-click: all profiles")
                               #:tooltip "Bluetooth: {count} device(s)\nClick: devices")
             (tray-module #:spacing 6 #:max-items 6)
 
-            ;; The notifications bell: the centre on a click, do-not-disturb
-            ;; on a right click.
-            (notifications-module #:icon "\uf0f3"
-                                  #:format "{icon}"
-                                  #:tooltip "Notifications: {count}
-Click: centre · Right-click: do not disturb")
-
-            ;; The wallpapers, picked by whelk itself: a click opens the card
-            ;; of thumbnails, a right click the full picker.  No heks-toon, no
-            ;; second program -- the picture is applied through whelk's own
-            ;; GUI preference.
-            (wallpaper-module #:icon "\uf03e"
-                              #:format "{icon}"
-                              #:tooltip "Wallpaper: pick one
-Click: the wallpapers · Right-click: the full picker")
-
             ;; The two at the far right: search, then the clock.
             (custom-module #:exec "printf '\\uf002'"
                            #:interval 0
@@ -254,23 +232,21 @@ Click: brighter · Right-click: full · Scroll: adjust"
  ;; key, loginctl and suspend still work either way.
  ;; #:idle (idle-settings #:lock-after 300)
 
- ;; Night light: warm the screen when the day is over.  The display server's
- ;; gamma tables are moved towards 3400 K from 19:00, faded back by 07:00, and
- ;; the same policy is on the settings window's Night light page.  Set
- ;; #:enabled? to #t to turn it on; 6500 K is neutral and lower is warmer.
+ ;; Night light: warm the screen when the day is over.  Whelk hands this
+ ;; policy to Dusk, which moves the display server's gamma tables towards
+ ;; 3400 K from 19:00 and fades back by 07:00.  Set #:enabled? to #t to turn it
+ ;; on; 6500 K is neutral and lower is warmer.
  #:night-light (night-light #:enabled? #f
                            #:temperature 3400
                            #:start "19:00"
                            #:end "07:00"
                            #:transition 30)
 
- ;; Wallpaper engine.  A path can be a directory (walked recursively) or a
- ;; single file, and ~ is expanded.  The engine draws behind the bar on every
- ;; monitor, rotates through the collection every 900 seconds and crossfades
- ;; between pictures.  PNG, JPEG, WebP, AVIF, GIF and SVG stills are decoded
- ;; by gdk-pixbuf; GIF/WebP animations and videos loop too.  Set #:enabled? to
- ;; #f to leave the compositor's own background alone.  The picker is
- ;; `whelk --wallpaper-picker`; bind that command in the compositor.
+ ;; Wallpaper engine.  Whelk hands this policy to Mural, which draws behind
+ ;; the bar on every monitor, rotates every 900 seconds and crossfades between
+ ;; pictures.  A path can be a directory (walked recursively) or a single
+ ;; file, and ~ is expanded.  Set #:enabled? to #f to leave the compositor's
+ ;; own background alone.
  #:wallpaper (wallpaper-settings #:enabled? #t
                                 #:paths (list "~/Pictures/Wallpapers")
                                 #:interval 900
@@ -280,10 +256,7 @@ Click: brighter · Right-click: full · Scroll: adjust"
                                 #:fit 'cover
                                 #:ken-burns? #f
                                 #:video? #t
-                                #:mute-video? #t
-                                #:picker-width 960
-                                #:picker-height 640
-                                #:picker-columns 4)
+                                #:mute-video? #t)
 
  ;; The standard macOS Golden Gate desktop-widget collection: Clock,
  ;; Calendar, Weather, Batteries, Notes, Reminders, World Clock and Stocks.

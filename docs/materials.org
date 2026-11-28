@@ -17,8 +17,9 @@ soft gradients that catch the light like a pane, a grain that keeps a blurred
 backdrop from banding, a hairline along the top edge, and a shadow under panes
 that float.  That is the =frosted-glass= finish.  Because every surface's skin
 is generated in one place, one setting reaches the bar, the launcher, the
-desktop widget cards, the notification centre and its toasts, the network panel
-and the on-screen display together.
+desktop widget cards, the network panel and the on-screen display together.
+Chime is handed a matching stylesheet at startup, but its centre and toasts are
+Chime's own surfaces.
 
 The bar's =#:background= alpha is a bar setting, not a panel one.  A menu, a
 launcher or the network panel is a sheet of content read over whatever is
@@ -107,8 +108,8 @@ A floating layer surface is exactly its card.  The compositor blurs the whole
 surface geometry, so transparent space between a surface's edge and the card
 inside it is blurred desktop showing as a band around the card, and a
 compositor-drawn shadow follows that wider rectangle.  The launcher, the network
-panel, the notification centre and the toast stack therefore size the surface
-to the card itself.  The gap you see around a panel is a layer-shell placement
+panel and WheLK's other panels therefore size the surface to the card itself.
+Chime's centre and toasts do the same in Chime.  The gap you see around a panel is a layer-shell placement
 margin, which sits outside the surface; it is not padding inside the geometry.
 
 * Layer namespaces
@@ -120,13 +121,12 @@ surface, so a rule can blur the chrome and leave the wallpaper alone:
 |------------------------------+------------------------------------------------|
 | =whelk-rust=                 | the bar                                        |
 | =whelk-rust-launcher=        | the launcher                                   |
-| =whelk-rust-notifications=   | the notification centre                        |
+| =chime-notifications=        | Chime's notification centre                    |
 | =whelk-rust-toasts=          | the notification toast stack                   |
 | =whelk-rust-network=         | the Wi-Fi and Bluetooth panel                  |
 | =whelk-rust-osd=             | the volume and brightness display              |
 | =whelk-widget=               | each desktop widget card                       |
-| =whelk-rust-wallpaper=       | the wallpaper surface (opaque, never blurred)  |
-| =whelk-wallpaper-picker=     | the wallpaper picker                           |
+| =mural-wallpaper=            | Mural's background surface (opaque)            |
 | =hasp-lock=                  | the lock screen (hasp, a separate project)     |
 
 =whelk-rust= (the bar) and =whelk-widget= are the two a plain prefix rule
@@ -140,7 +140,7 @@ blur behind a layer surface needs a niri that new.  Put this in =config.kdl=:
 #+begin_src kdl
   layer-rule {
       match namespace="^(whelk-rust|whelk-widget)"
-      exclude namespace="^whelk-rust-wallpaper$"
+      exclude namespace="^mural-wallpaper$"
 
       background-effect {
           blur true
@@ -184,7 +184,7 @@ Older =.conf= configurations spell the same thing as one line per effect:
 #+begin_src ini
   layerrule = blur, whelk-rust
   layerrule = blur, whelk-rust-launcher
-  layerrule = blur, whelk-rust-notifications
+  layerrule = blur, chime-notifications
   layerrule = blur, whelk-rust-toasts
   layerrule = blur, whelk-rust-network
   layerrule = blur, whelk-rust-osd
@@ -222,7 +222,7 @@ namespace:
   }
 #+end_src
 
-Repeat the block for =whelk-rust-notifications=, =whelk-rust-toasts=,
+Repeat the block for =chime-notifications=, =chime-toasts=,
 =whelk-rust-network=, =whelk-rust-osd= and =whelk-widget=.  A =layer_effects=
 block accepts only =blur=, =blur_xray=, =blur_ignore_transparent=, =shadows=,
 =corner_radius= and =reset=; anything else makes sway log =Invalid layer_effects

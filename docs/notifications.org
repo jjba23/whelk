@@ -1,64 +1,45 @@
 #+title: Notifications
-#+subtitle: whelk documentation
+#+subtitle: Chime, a separate notification daemon
 #+options: toc:nil num:nil
 
-whelk owns =org.freedesktop.Notifications= when nothing else does: toasts, a centre grouped by application, actions and do-not-disturb.
+Notifications are a separate program: [[https://github.com/jjba23/chime][Chime]].  WheLK starts Chime with the
+shell, passes it the bar's palette as a stylesheet, and otherwise stays out of
+its way.  The notification store, toasts, the centre and the bus name all
+belong to Chime; no notification code is linked into WheLK.
 
-whelk owns =org.freedesktop.Notifications= when no other daemon has it (one
-that already owns the name is left alone, with one line in the log saying so).
-It advertises
-=body-markup=, =actions=, =icon-static= and =persistence=, keeps the history, and
-shows a notification twice:
+Chime owns =org.freedesktop.Notifications= when no other daemon has it.  It
+advertises =body-markup=, =actions=, =icon-static= and =persistence=, keeps the
+history, and shows a notification twice:
 
-- as a *toast*, top right, five at most (the reference bar's visible limit),
-  leaving on the application's timeout -- ten seconds when it
-  does not say, and not at all for a critical one (a transient notification
-  also leaves the store then);
-- in the *centre*, a panel on the right edge, grouped by the application that
-  sent it -- its icon and its count over each group -- newest first, with the
-  application's actions as buttons, a dismiss per notification, =Clear all= and
-  do-not-disturb; an empty centre says so instead of showing an empty panel.
+- as a *toast*, top right, leaving on the application's timeout -- ten seconds
+  when it names none, and not at all for a critical one;
+- in the *centre*, grouped by application, with the sender's actions as
+  buttons, a dismiss per notification, *Clear all* and an empty state that says
+  so instead of drawing an empty panel.
 
-A toast carries up to two of the notification's action buttons as well: a
-=Reply= that only appears after opening the centre is a button that arrives too
-late.  The centre's header counts what is stored: "3 notifications" over the
-groups, not hidden in a tooltip.
+The centre's header counts what is stored.  The bar no longer has a built-in
+bell: a notification reading is Chime's own interface, and WheLK's
+=whelk --notifications= (or the *Notification Centre* desktop-menu row) asks
+Chime to open or close the centre.  Start Chime directly for its other switches:
 
-The bell (=notifications-module=) marks what is stored; the count is in its
-hover text and in the centre, not printed on the bar.  A left click opens the
-centre, a right click toggles do-not-disturb.  With DND on, notifications are
-still stored and counted; they simply do not raise a toast.
-
-* A notification's life
-
-#+name: notification-life
-#+caption: One store, two views.  A toast is a view of the store, so leaving it loses nothing; do-not-disturb silences the toast and never the store.
-#+begin_src mermaid
-flowchart TD
-    N["Notify() arrives on org.freedesktop.Notifications"] --> S["the store<br/>newest first, grouped by application"]
-    S -->|"DND off"| T["a toast, top right<br/>five at most, two action buttons"]
-    S -->|"DND on"| Q["stored and counted,<br/>no toast"]
-    T -->|"the sender's timeout,<br/>ten seconds when it names none"| L["the toast leaves"]
-    T -->|"critical, or no timeout"| T
-    T -->|"the transient hint"| L2["the toast leaves,<br/>and the entry with it"]
-    S --> C["the centre<br/>a panel on the right edge"]
-    C -->|"an action button"| A["ActivateAction back to the sender"]
-    C -->|"dismiss, or Clear all"| R["gone"]
-    S -->|"CloseNotification"| R
-    L --> S
-    Q --> S
+#+begin_src sh
+  chime --toggle          # show or hide the centre in the running instance
+  chime --show            # show it
+  chime --style-css FILE  # read a stylesheet (WheLK writes one from the bar skin)
 #+end_src
 
-Three rules the diagram is really saying:
+Chime is found through =CHIME_BIN=, beside the whelk executable, or on =PATH=.
+If it is missing, WheLK logs one line and keeps running; notifications are then
+simply not this shell's responsibility.
 
-- The store is the truth.  A toast is a view of it, so closing a toast loses
-  nothing, and opening the centre later shows what arrived while it was closed.
-- The timeout belongs to the sender.  With no =expire_timeout= the toast takes
-  ten seconds; a critical notification has no timeout; a transient one leaves
-  the store when its toast leaves.
-- Do-not-disturb is a flag on the [[file:idle.org][idle manager]], not a filter in the
-  store, so turning it off shows everything that arrived while it was on.  It
-  deliberately does not pause the lock timer (see [[file:idle.org][Idle]]).
+* Where the pieces live
+
+- Chime's source and releases: [[https://github.com/jjba23/chime][github.com/jjba23/chime]].
+- The separate programs are not linked into WheLK, so either can be upgraded or
+  replaced without rebuilding the shell.
+- The shell's palette is written to a temporary stylesheet and passed with
+  =--style-css= when Chime starts.  A later bar-skin change takes effect on the
+  next shell start.
 
 ------------------
 
