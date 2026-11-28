@@ -23,11 +23,9 @@ use crate::batterybar;
 use crate::bluetoothbar;
 use crate::characterbar;
 use crate::clipboardbar;
-use crate::clockbar;
 use crate::cpubar;
 use crate::custombar;
 use crate::dndbar;
-use crate::globalmenu;
 use crate::inhibitbar;
 use crate::keyboardbar;
 use crate::languagebar;
@@ -40,12 +38,9 @@ use crate::schemebar;
 use crate::session::Session;
 use crate::startbar;
 use crate::startmenu::MenuEntry;
-use crate::taskbar;
 use crate::traybar;
 use crate::wallpaperbar;
 use crate::wifibar;
-use crate::windowbar;
-use crate::workspacebar;
 
 /// The session, bar material and loaded shell menu a factory may need.  A
 /// factory receives settings, not a second configuration authority; the menu is
@@ -63,6 +58,19 @@ pub struct ModuleContext {
 }
 
 impl ModuleContext {
+    /// The smaller context the bar's own modules need.  A bar project has no
+    /// shell menu and no WheLK state; this is the whole of what those modules
+    /// read.
+    pub fn bar_context(&self) -> whelk_bar::modules::ModuleContext {
+        whelk_bar::modules::ModuleContext {
+            session: self.session,
+            spacing: self.spacing,
+            icon_font: self.icon_font.clone(),
+            bar: self.bar.clone(),
+            menu_sources: Rc::clone(&self.menu_sources),
+        }
+    }
+
     pub fn from_bar(bar: &BarSettings, session: Session) -> Self {
         Self {
             session,
@@ -77,13 +85,33 @@ impl ModuleContext {
 
 pub type ModuleFactory = fn(&ModuleSpec, &ModuleContext) -> Option<gtk::Box>;
 
+fn bar_clock(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
+    whelk_bar::clockbar::module(module, &context.bar_context())
+}
+
+fn bar_menu(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
+    whelk_bar::globalmenu::module(module, &context.bar_context())
+}
+
+fn bar_tasks(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
+    whelk_bar::taskbar::module(module, &context.bar_context())
+}
+
+fn bar_window(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
+    whelk_bar::windowbar::module(module, &context.bar_context())
+}
+
+fn bar_workspaces(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
+    whelk_bar::workspacebar::module(module, &context.bar_context())
+}
+
 const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("audio", audiobar::module),
     ("backlight", backlightbar::module),
     ("battery", batterybar::module),
     ("bluetooth", bluetoothbar::module),
     ("character", characterbar::module),
-    ("clock", clockbar::module),
+    ("clock", bar_clock),
     ("clipboard", clipboardbar::module),
     ("cpu", cpubar::module),
     ("custom", custombar::module),
@@ -93,18 +121,18 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("language", languagebar::module),
     ("media-controls", mprisbar::controls_module),
     ("memory", memorybar::module),
-    ("menu", globalmenu::module),
+    ("menu", bar_menu),
     ("mpris", mprisbar::module),
     ("notifications", notificationsbar::module),
     ("power-profile", powerprofilebar::module),
     ("scheme", schemebar::module),
     ("start", startbar::module),
-    ("tasks", taskbar::module),
+    ("tasks", bar_tasks),
     ("tray", traybar::module),
     ("wallpaper", wallpaperbar::module),
     ("wifi", wifibar::module),
-    ("window", windowbar::module),
-    ("workspaces", workspacebar::module),
+    ("window", bar_window),
+    ("workspaces", bar_workspaces),
 ];
 
 /// The constructor for `kind`, without building a widget.  The UI uses this

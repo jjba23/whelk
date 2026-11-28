@@ -241,6 +241,7 @@ fn need_for(kind: &str) -> Option<Need> {
             Session::Niri,
             Session::Sway,
             Session::Hyprland,
+            Session::Labwc,
             Session::X11,
         ]),
         "tray" => service("an org.kde.StatusNotifierWatcher host on the session bus"),

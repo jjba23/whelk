@@ -234,9 +234,11 @@ click, and the command line a keybinding uses to open a surface.
 The bar surface and the launcher are separate projects too:
 [[https://github.com/jjba23/whelk-bar][whelk-bar]] and
 [[https://github.com/jjba23/whelk-launcher][whelk-launcher]].  WheLK carries pinned
-release snapshots of both under =rust/vendor= and supplies their host side --
-module widgets and readings for the bar; clipboard history, focused menus and
-the shell actions for the launcher.  Neither project imports whelk.
+release snapshots of both under =rust/vendor=.  The bar now owns its own
+global menu, session and window tracking, taskbar, workspace strip, clock and
+Start menu, and can run without WheLK; WheLK supplies its remaining shell
+modules and the launcher's clipboard history, focused menus and shell actions.
+Neither project imports whelk.
 
 [[file:docs/installation.org][Installation]] has the requirements, the separate hasp program that provides
 locking (and why PAM is not in whelk), the run-time tools whelk asks for, and

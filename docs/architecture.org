@@ -27,10 +27,10 @@ flowchart TD
     subgraph shell["Rust - what the shell runs"]
         APP["main.rs, supervisor.rs, signals.rs<br/>process, single instance, shutdown"]
         UI["ui.rs<br/>bar host, reload, hotplug, idle"]
-        BAR["whelk-bar<br/>surfaces, placement, fold, module host"]
+        BAR["whelk-bar<br/>surfaces, fold, module host,<br/>global menu and window tracking"]
         LAUNCH["whelk-launcher<br/>card, modes, data, ranking"]
-        BARFACTORY["barfactory.rs, *bar.rs<br/>the host's module widgets"]
-        MODULES["*bar.rs<br/>one reading per module"]
+        BARFACTORY["barfactory.rs<br/>the host's module table"]
+        MODULES["*bar.rs<br/>WheLK-only readings"]
         SURFACES["notificationcenter.rs, networkpanel.rs,<br/>bibelot cards"]
         POLICY["settings.rs, wallpaper.rs, format.rs,<br/>session.rs, workspaces.rs, ..."]
         STYLE["style.rs<br/>the generated skin"]
@@ -81,9 +81,10 @@ flowchart TD
   rust/src/posix.rs       the audited signal, kill and getpid calls
   rust/src/ui.rs          one bar set, its reload and monitor model, the idle
                           manager, notifications and the shell actions
-  whelk-bar               a bar = edge, layer, modules, fold, auto-hide, host
-  rust/src/barfactory.rs  the host's table from module kind to widget
-  rust/src/*bar.rs        one reading per module
+  whelk-bar               a bar = edge, layer, fold, auto-hide, host, global
+                          menu, session/window tracking, taskbar and clock
+  rust/src/barfactory.rs  the host's table; delegates bar-owned kinds
+  rust/src/*bar.rs        one reading per WheLK-only module
   rust/src/style.rs       the generated skin every surface wears
        |
   whelk-launcher          the launcher card, its data and host boundary
@@ -102,8 +103,10 @@ flowchart TD
   A module reports through the shared =barmodule.rs= host, so its timer,
   cancellation, deadline and mouse options are the same as every other kind.
 - *A bar is a small library with a host.*  =whelk-bar= turns a typed
-  =BarSettings= into one layer-shell surface per selected output; =ui.rs=
-  supplies the module widgets and the shell's stylesheet.  Launchers,
+  =BarSettings= into one layer-shell surface per selected output and owns the
+  global menu, window/workspace tracking, taskbar and clock; =ui.rs= supplies
+  the remaining shell modules and the shell's stylesheet.  =StandardHost= is
+  the same bar without WheLK.  Launchers,
   panels and notifications use the same surface vocabulary without pretending
   to be a bar; the lock screen is hasp's, in another process.
 - *CSS is structure plus skin.*  =resources/css/whelk.css= is no longer a

@@ -145,6 +145,44 @@ window.whelk-surface {
   opacity: 0.6;
 }
 
+/* --- taskbar -------------------------------------------------------------- */
+
+.whelk-tasks {
+  margin: 0 2px;
+}
+
+.whelk-task {
+  min-height: 22px;
+  min-width: 72px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.whelk-task:hover {
+  background-color: alpha(currentColor, 0.10);
+}
+
+.whelk-task.active {
+  font-weight: 600;
+  border-color: alpha(currentColor, 0.35);
+  background-color: alpha(currentColor, 0.16);
+}
+
+.whelk-task.untitled {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.whelk-task-workspace {
+  padding: 0 4px;
+  opacity: 0.55;
+}
+
+.whelk-task image {
+  -gtk-icon-size: 16px;
+}
+
 /* --- tray ----------------------------------------------------------------- */
 
 .whelk-tray-box {

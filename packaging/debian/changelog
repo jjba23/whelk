@@ -1,8 +1,9 @@
-whelk (0.55.0-1) unstable; urgency=medium
+whelk (0.56.0-1) unstable; urgency=medium
 
-  * Split the bar and launcher into the separate whelk-bar and whelk-launcher
-    projects, carried as pinned source snapshots; whelk remains their host.
-  * Move the launcher's geometry and palette out of BarSettings.
+  * Move the global menu, session and window tracking, taskbar, workspace strip
+    and clock into whelk-bar, which can now run without WheLK.
+  * Track LabWC windows through wlr-foreign-toplevel-management and improve the
+    Windows XP taskbar buttons.
 
  -- Josep Bigorra <jjbigorra@gmail.com>  Sat, 28 Nov 2026 16:00:00 +0100
 

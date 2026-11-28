@@ -9,6 +9,38 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.56.0 (2026-11-28)
+
+*** Added
+
+- *The global menu, session tracking, taskbar and workspace strip are now
+  whelk-bar modules.*  =whelk-bar= owns the menu producer chain (GTK menus,
+  DBusMenu, AT-SPI and desktop-entry fallbacks), the Niri/sway/Hyprland/River/X11
+  window reads, the =tasks=, =window=, =workspaces= and =clock= modules, and a
+  built-in Start menu.  WheLK keeps its richer Start menu and the rest of the
+  shell modules, and delegates the moved kinds to the bar.
+- *LabWC window tracking.*  The bar talks =wlr-foreign-toplevel-management= on
+  LabWC and other wlroots compositors: titles, app ids, active state and
+  activate/minimize/close requests without a private IPC.  Niri keeps its
+  native =niri msg -j windows= list.
+- *A better Windows XP taskbar.*  Task buttons use application icons, expand to
+  share the centre row, press in when active, minimize on a second click and
+  omit the workspace heading the XP taskbar never had.
+
+*** Changed
+
+- =whelk-bar= is now a standalone library: =modules::StandardHost= builds the
+  moved modules and the default skin without any WheLK code.  WheLK still
+  supplies its own factory for the remaining modules.
+- The bar's vendored snapshot is =whelk-bar 0.2.0=.
+
+*** Verified
+
+- =whelk-bar= fmt, clippy, unit and integration tests.
+- The full WheLK workspace suite (499 tests), including the global menu,
+  status and style fixtures.
+- No live compositor test was run for the LabWC tracker or the XP taskbar.
+
 ** v0.55.0 (2026-11-28)
 
 *** Added
