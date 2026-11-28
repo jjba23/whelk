@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `sources` project.
 
-pub use whelk_bar::sources::*;
+pub use sill::sources::*;

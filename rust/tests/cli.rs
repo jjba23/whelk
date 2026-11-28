@@ -172,7 +172,7 @@ fn print_css_prints_the_resolved_bar_sheet() {
                     #:theme 'tinted-2024
                     #:padding 10
                     #:spacing 8
-                    #:css ".whelk-bar .mine { font-weight: 700; }")))
+                    #:css ".sill .mine { font-weight: 700; }")))
 "#,
     )
     .expect("write settings");
@@ -195,14 +195,14 @@ fn print_css_prints_the_resolved_bar_sheet() {
         "stdout: {stdout}"
     );
     assert!(
-        stdout.contains("window#whelk-main .whelk-bar {"),
+        stdout.contains("window#whelk-main .sill {"),
         "stdout: {stdout}"
     );
     assert!(stdout.contains("border-radius: 16px;"), "stdout: {stdout}");
     // The metrics come from the bar: ends from #:padding, the module inset from
     // half of #:spacing.
     assert!(
-        stdout.contains("window#whelk-main .whelk-bar { padding: 0 10px; }"),
+        stdout.contains("window#whelk-main .sill { padding: 0 10px; }"),
         "stdout: {stdout}"
     );
     assert!(stdout.contains("padding: 0 4px;"), "stdout: {stdout}");
@@ -212,7 +212,7 @@ fn print_css_prints_the_resolved_bar_sheet() {
         "stdout: {stdout}"
     );
     assert!(
-        stdout.contains(".whelk-bar .mine { font-weight: 700; }"),
+        stdout.contains(".sill .mine { font-weight: 700; }"),
         "stdout: {stdout}"
     );
 }

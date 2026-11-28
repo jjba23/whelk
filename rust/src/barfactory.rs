@@ -61,8 +61,8 @@ impl ModuleContext {
     /// The smaller context the bar's own modules need.  A bar project has no
     /// shell menu and no WheLK state; this is the whole of what those modules
     /// read.
-    pub fn bar_context(&self) -> whelk_bar::modules::ModuleContext {
-        whelk_bar::modules::ModuleContext {
+    pub fn bar_context(&self) -> sill::modules::ModuleContext {
+        sill::modules::ModuleContext {
             session: self.session,
             spacing: self.spacing,
             icon_font: self.icon_font.clone(),
@@ -86,23 +86,23 @@ impl ModuleContext {
 pub type ModuleFactory = fn(&ModuleSpec, &ModuleContext) -> Option<gtk::Box>;
 
 fn bar_clock(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
-    whelk_bar::clockbar::module(module, &context.bar_context())
+    sill::clockbar::module(module, &context.bar_context())
 }
 
 fn bar_menu(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
-    whelk_bar::globalmenu::module(module, &context.bar_context())
+    sill::globalmenu::module(module, &context.bar_context())
 }
 
 fn bar_tasks(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
-    whelk_bar::taskbar::module(module, &context.bar_context())
+    sill::taskbar::module(module, &context.bar_context())
 }
 
 fn bar_window(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
-    whelk_bar::windowbar::module(module, &context.bar_context())
+    sill::windowbar::module(module, &context.bar_context())
 }
 
 fn bar_workspaces(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
-    whelk_bar::workspacebar::module(module, &context.bar_context())
+    sill::workspacebar::module(module, &context.bar_context())
 }
 
 const FACTORIES: &[(&str, ModuleFactory)] = &[

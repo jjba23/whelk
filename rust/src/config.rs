@@ -22,7 +22,7 @@ use crate::settings::{ClipboardSettings, WallpaperSettings};
 use crate::shortcutmaps::ShortcutMaps;
 use crate::startmenu::MenuEntry;
 use bibelot::WidgetConfig;
-use whelk_launcher::style::LauncherSettings;
+use flit::style::LauncherSettings;
 
 #[derive(Debug, Clone)]
 pub struct LoadedConfig {

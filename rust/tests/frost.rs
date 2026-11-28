@@ -96,7 +96,7 @@ fn a_tint_sets_the_background_and_an_empty_one_keeps_the_surface_colour() {
 fn a_disabled_finish_paints_nothing_into_the_skin() {
     frost::install(Frost::default());
 
-    let css = style::css("whelk-main", &BarSettings::default(), "whelk-bar", None);
+    let css = style::css("whelk-main", &BarSettings::default(), "sill", None);
 
     assert!(!css.contains("radial-gradient"));
     assert!(!css.contains("repeating-linear-gradient"));
@@ -110,8 +110,8 @@ fn an_enabled_finish_reaches_every_skin() {
     });
 
     for class in [
-        "whelk-bar",
-        "whelk-launcher",
+        "sill",
+        "flit",
         "whelk-panel",
         "whelk-widget-card",
         "whelk-osd",

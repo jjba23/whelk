@@ -31,7 +31,7 @@ use crate::nightlight;
 use crate::settings::SchemeValue;
 use crate::sources;
 use crate::style;
-use whelk_launcher::style::LauncherSettings;
+use flit::style::LauncherSettings;
 
 /// Typing in a field settles for this long before the value is written, so a
 /// slider drag or a sentence does not become one preference write per keystroke.

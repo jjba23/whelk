@@ -180,7 +180,7 @@ fn floating(root_class: &str) -> bool {
         root_class,
         "whelk-panel"
             | "whelk-toast-stack"
-            | "whelk-launcher"
+            | "flit"
             | "whelk-wallpaper-picker"
             | "whelk-wallpaper-menu"
             | "settings-page"

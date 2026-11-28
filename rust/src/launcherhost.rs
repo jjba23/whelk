@@ -15,22 +15,22 @@ use crate::bar::BarSettings;
 use crate::clipboard::{self, Clipboard};
 use crate::menusearch;
 use crate::style;
-use whelk_launcher::host::{
+use flit::host::{
     ClipboardPort, ClipboardRow, ClipboardStatus, LauncherHost, MenuRow, MenuSnapshot,
 };
-use whelk_launcher::style::{LauncherSettings, LauncherStyle};
+use flit::style::{LauncherSettings, LauncherStyle};
 
-pub struct WhelkLauncherHost {
+pub struct FlitLauncherHost {
     clipboard: Option<Clipboard>,
 }
 
-impl WhelkLauncherHost {
+impl FlitLauncherHost {
     pub fn new(clipboard: Option<Clipboard>) -> Self {
         Self { clipboard }
     }
 }
 
-impl LauncherHost for WhelkLauncherHost {
+impl LauncherHost for FlitLauncherHost {
     fn css(&self, style: &LauncherStyle, widget_id: &str) -> String {
         let mut bar = BarSettings {
             foreground: style.foreground.clone(),
@@ -52,7 +52,7 @@ impl LauncherHost for WhelkLauncherHost {
 
         bar.radius = bar.radius.max(16);
 
-        style::css(widget_id, &bar, "whelk-launcher", None)
+        style::css(widget_id, &bar, "flit", None)
     }
 
     fn clipboard(&self) -> Option<Rc<dyn ClipboardPort>> {

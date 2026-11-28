@@ -1,7 +1,7 @@
-window#whelk-main .whelk-bar {
+window#whelk-main .sill {
   border-radius: 0px;
 }
-window#whelk-main .whelk-bar { padding: 0 12px; }
+window#whelk-main .sill { padding: 0 12px; }
 window#whelk-main .whelk-module,
 window#whelk-main .whelk-overflow-toggle,
 window#whelk-main .whelk-overflow-more {

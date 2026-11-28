@@ -1,4 +1,4 @@
-window#whelk-main .whelk-bar {
+window#whelk-main .sill {
   color: #c0caf5;
   background-color: rgb(26, 27, 38);
   background-image:
@@ -9,7 +9,7 @@ window#whelk-main .whelk-bar {
   border-radius: 8px;
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.027), 0 4px 14px rgba(0, 0, 0, 0.30);
 }
-window#whelk-main .whelk-bar { padding: 0 12px; }
+window#whelk-main .sill { padding: 0 12px; }
 window#whelk-main .whelk-module,
 window#whelk-main .whelk-overflow-toggle,
 window#whelk-main .whelk-overflow-more {

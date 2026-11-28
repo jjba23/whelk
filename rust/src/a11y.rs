@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `a11y` project.
 
-pub use whelk_bar::a11y::*;
+pub use sill::a11y::*;

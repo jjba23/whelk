@@ -79,8 +79,8 @@ defaults below are what a caller does not mention."
            ;; workspace headings (XP's taskbar has one desktop), and a click
            ;; that minimizes an already active window like the real thing.
            #:css (string-append
-                  ".whelk-bar .whelk-tasks { margin: 0 2px; }\n"
-                  ".whelk-bar .whelk-task {\n"
+                  ".sill .whelk-tasks { margin: 0 2px; }\n"
+                  ".sill .whelk-task {\n"
                   "  min-width: 96px;\n"
                   "  min-height: 22px;\n"
                   "  padding: 0 8px;\n"
@@ -90,17 +90,17 @@ defaults below are what a caller does not mention."
                   "  color: #ffffff;\n"
                   "  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.35);\n"
                   "}\n"
-                  ".whelk-bar .whelk-task:hover {\n"
+                  ".sill .whelk-task:hover {\n"
                   "  background-image: linear-gradient(#5aa0ff, #3a74e8);\n"
                   "}\n"
-                  ".whelk-bar .whelk-task.active {\n"
+                  ".sill .whelk-task.active {\n"
                   "  background-image: linear-gradient(#1b4fc4, #2f6be0);\n"
                   "  border-color: #082f7a;\n"
                   "  box-shadow: inset 0 2px 3px alpha(#000000, 0.40);\n"
                   "  font-weight: 600;\n"
                   "}\n"
-                  ".whelk-bar .whelk-task.untitled { font-style: italic; opacity: 0.85; }\n"
-                  ".whelk-bar .whelk-task image { -gtk-icon-size: 16px; }\n")
+                  ".sill .whelk-task.untitled { font-style: italic; opacity: 0.85; }\n"
+                  ".sill .whelk-task image { -gtk-icon-size: 16px; }\n")
 
            #:left (list (start-module #:tooltip "Start"))
            #:center (list (tasks-module #:max-length 24

@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `format` project.
 
-pub use whelk_bar::format::*;
+pub use sill::format::*;

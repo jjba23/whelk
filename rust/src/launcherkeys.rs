@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `launcherkeys` project.
 
-pub use whelk_launcher::launcherkeys::*;
+pub use flit::launcherkeys::*;

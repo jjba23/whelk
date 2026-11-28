@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `command` project.
 
-pub use whelk_bar::command::*;
+pub use sill::command::*;

@@ -31,7 +31,7 @@ use crate::config::{ConfigLoader, LoadedConfig};
 use crate::desktopmenu::{self, DesktopCommand, DesktopMenu, DesktopMenuState};
 use crate::frost;
 use crate::idle::Idle;
-use crate::launcherhost::{WhelkLauncherHost, launcher_style};
+use crate::launcherhost::{FlitLauncherHost, launcher_style};
 use crate::launcherpanel::Launcher;
 use crate::menuapps::MenuSources;
 use crate::networkpanel::NetworkPanel;
@@ -525,7 +525,7 @@ struct Shell {
     loaded: LoadedConfig,
     config_label: String,
     session: Session,
-    bars: Vec<whelk_bar::surface::BarWindow>,
+    bars: Vec<sill::surface::BarWindow>,
     widgets: Widgets,
     config_watch: Option<(gtk::gio::FileMonitor, gtk::glib::SignalHandlerId)>,
     monitor_watch: Option<(gtk::gio::ListModel, gtk::glib::SignalHandlerId)>,
@@ -583,7 +583,7 @@ impl Shell {
         let center = NotificationCenter::new(application, &notifications, &osd_style);
         let network = NetworkPanel::new(application, &osd_style);
         let launcher_skin = launcher_style(&osd_style, loaded.launcher);
-        let launcher_host = Rc::new(WhelkLauncherHost::new(Some(clipboard.clone())));
+        let launcher_host = Rc::new(FlitLauncherHost::new(Some(clipboard.clone())));
         let launcher = Launcher::new(application, &launcher_skin, launcher_host);
         let osd = Osd::new(application, &osd_style);
 
@@ -775,14 +775,14 @@ impl Shell {
                 .map(String::as_str)
                 .unwrap_or("whelk-main");
 
-            let host = Rc::new(WhelkBarHost {
+            let host = Rc::new(SillBarHost {
                 bar: bar_settings.clone(),
                 session: self.session,
                 shell_menu: Rc::new(self.loaded.menu.clone()),
                 menu_sources: Rc::clone(&self.loaded.menu_sources),
             });
 
-            self.bars.push(whelk_bar::surface::build(
+            self.bars.push(sill::surface::build(
                 &application,
                 bar_settings,
                 monitor,
@@ -1060,14 +1060,14 @@ impl Drop for Shell {
     }
 }
 
-struct WhelkBarHost {
+struct SillBarHost {
     bar: BarSettings,
     session: Session,
     shell_menu: Rc<Vec<MenuEntry>>,
     menu_sources: Rc<MenuSources>,
 }
 
-impl whelk_bar::surface::BarHost for WhelkBarHost {
+impl sill::surface::BarHost for SillBarHost {
     fn module(&self, spec: &ModuleSpec) -> Option<gtk::Box> {
         let mut context = ModuleContext::from_bar(&self.bar, self.session);
 
@@ -1077,7 +1077,7 @@ impl whelk_bar::surface::BarHost for WhelkBarHost {
     }
 
     fn css(&self, bar: &BarSettings, widget_id: &str) -> String {
-        style::css(widget_id, bar, "whelk-bar", bar.css.as_deref())
+        style::css(widget_id, bar, "sill", bar.css.as_deref())
     }
 
     fn save_overflow(&self, expanded: bool) {
@@ -1378,7 +1378,7 @@ fn idle() -> Option<Idle> {
 }
 
 pub(crate) fn layer_shell_available() -> bool {
-    whelk_bar::surface::layer_shell_available()
+    sill::surface::layer_shell_available()
 }
 
 fn card_skin(style: &BarSettings) -> bibelot::Skin {

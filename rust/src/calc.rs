@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `calc` project.
 
-pub use whelk_launcher::calc::*;
+pub use flit::calc::*;

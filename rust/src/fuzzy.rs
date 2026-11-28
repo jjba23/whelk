@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `fuzzy` project.
 
-pub use whelk_launcher::fuzzy::*;
+pub use flit::fuzzy::*;

@@ -1,4 +1,4 @@
-window#whelk-xp .whelk-bar {
+window#whelk-xp .sill {
   color: #ffffff;
   background-color: rgb(36, 94, 219);
   background-image:
@@ -9,7 +9,7 @@ window#whelk-xp .whelk-bar {
   font-size: 9pt;
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.119);
 }
-window#whelk-xp .whelk-bar { padding: 0 0px; }
+window#whelk-xp .sill { padding: 0 0px; }
 window#whelk-xp .whelk-module,
 window#whelk-xp .whelk-overflow-toggle,
 window#whelk-xp .whelk-overflow-more {
@@ -28,8 +28,8 @@ window#whelk-xp .whelk-battery.full { opacity: 0.72; }
 window#whelk-xp .whelk-power-profile.performance { color: #ffb340; }
 window#whelk-xp .whelk-power-profile.power-saver { color: #8fd16a; }
 /* The configuration's own rules */
-.whelk-bar .whelk-tasks { margin: 0 2px; }
-.whelk-bar .whelk-task {
+.sill .whelk-tasks { margin: 0 2px; }
+.sill .whelk-task {
   min-width: 96px;
   min-height: 22px;
   padding: 0 8px;
@@ -39,15 +39,15 @@ window#whelk-xp .whelk-power-profile.power-saver { color: #8fd16a; }
   color: #ffffff;
   box-shadow: inset 0 1px 0 alpha(#ffffff, 0.35);
 }
-.whelk-bar .whelk-task:hover {
+.sill .whelk-task:hover {
   background-image: linear-gradient(#5aa0ff, #3a74e8);
 }
-.whelk-bar .whelk-task.active {
+.sill .whelk-task.active {
   background-image: linear-gradient(#1b4fc4, #2f6be0);
   border-color: #082f7a;
   box-shadow: inset 0 2px 3px alpha(#000000, 0.40);
   font-weight: 600;
 }
-.whelk-bar .whelk-task.untitled { font-style: italic; opacity: 0.85; }
-.whelk-bar .whelk-task image { -gtk-icon-size: 16px; }
+.sill .whelk-task.untitled { font-style: italic; opacity: 0.85; }
+.sill .whelk-task image { -gtk-icon-size: 16px; }
 

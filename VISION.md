@@ -41,9 +41,9 @@ A release is not only a set of features; it is also a smaller surface for the
 next contributor to audit.
 
 The 0.55 line pulled the two largest surfaces out into their own projects.  The
-bar (`whelk-bar`) owns its layer surfaces, placement, priority fold, auto-hide,
+bar (`sill`) owns its layer surfaces, placement, priority fold, auto-hide,
 keyboard path and module lifecycle; it asks its host for one widget per module
-and a stylesheet.  The launcher (`whelk-launcher`) owns its card, modes, data,
+and a stylesheet.  The launcher (`flit`) owns its card, modes, data,
 ranking and key map; it asks its host for clipboard history, focused menus, a
 stylesheet and the shell actions.  Both are libraries with no dependency on
 WheLK, and WheLK vendors pinned snapshots so a release still builds offline.

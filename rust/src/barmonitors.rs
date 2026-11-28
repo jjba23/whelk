@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `barmonitors` project.
 
-pub use whelk_bar::barmonitors::*;
+pub use sill::barmonitors::*;

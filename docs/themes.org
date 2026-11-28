@@ -93,7 +93,7 @@ includes them, so the same bar prints differently with the frost on.
 Everything the shell generates is scoped to one bar:
 
 #+begin_src css
-  window#whelk-main .whelk-bar { ... }
+  window#whelk-main .sill { ... }
 #+end_src
 
 The id is =whelk-= followed by the bar's =#:name=, with every character other
@@ -106,7 +106,7 @@ Inside the bar, a module carries a class for its role and one for its kind:
 
 | Class                                                         | What it is                                    |
 |---------------------------------------------------------------+-----------------------------------------------|
-| =.whelk-bar=                                                  | the row, and the surface the material paints  |
+| =.sill=                                                  | the row, and the surface the material paints  |
 | =.whelk-start=, =.whelk-center=, =.whelk-end=                 | the three halves                              |
 | =.whelk-module=                                               | the pill around one reading                   |
 | =.whelk-<kind>=                                               | the module's kind: =.whelk-clock=, =.whelk-wifi=, =.whelk-bluetooth=, =.whelk-battery=, =.whelk-window=, and so on |
@@ -121,7 +121,7 @@ Inside the bar, a module carries a class for its role and one for its kind:
 | =.whelk-overflow-toggle=, =.whelk-overflow-more=, =.whelk-overflow-box= | the fold at the end of a row, its button and the panel behind it |
 | =.whelk-scheme-widget=, =.whelk-scheme-*=                     | a Scheme module and the readings inside it    |
 | =.whelk-accent=, =button.accent=                              | the two accent targets                        |
-| =.whelk-bar-menu=, =.whelk-bar-menu-heading=                  | the bar's own right-click menu                |
+| =.sill-menu=, =.sill-menu-heading=                  | the bar's own right-click menu                |
 
 A module's =#:css-class= adds one more class to its pill, which is the way to
 paint a single reading without depending on where it sits.
@@ -140,14 +140,14 @@ one comment:
 #+end_src
 
 Neither setting is scoped.  The rules go into the shell's stylesheet exactly as
-written, so a bare =.whelk-bar= paints every bar, and on a two-bar setup the id
+written, so a bare =.sill= paints every bar, and on a two-bar setup the id
 is what separates them.
 
 Being appended last is not the same as winning.  The generated material rule
-carries the bar's id -- =window#whelk-main .whelk-bar= -- so a bare
-=.whelk-bar { border-radius: 0; }= is outranked by it no matter how late it
+carries the bar's id -- =window#whelk-main .sill= -- so a bare
+=.sill { border-radius: 0; }= is outranked by it no matter how late it
 comes; a square bar says
-=window#whelk-main .whelk-bar { border-radius: 0; }=.  Match the generated
+=window#whelk-main .sill { border-radius: 0; }=.  Match the generated
 selector to repaint something the material already sets; anything the material
 leaves alone (the module's radius and hover wash, the label's numerals, the
 warning colours) is reachable with a plain class rule.  =whelk --print-css=
@@ -169,7 +169,7 @@ bar's sheet, shortened to the lines this page talks about:
 
 #+begin_src css
   /* whelk 0.46.0: bar "main", theme gloss-2007 */
-  window#whelk-main .whelk-bar {
+  window#whelk-main .sill {
     color: #f4f4f6;
     background-color: rgba(26, 26, 28, 0.820);
     background-image:
@@ -180,7 +180,7 @@ bar's sheet, shortened to the lines this page talks about:
     border-radius: 10px;
     box-shadow: inset 0 1px rgba(255, 255, 255, 0.129), 0 4px 18px rgba(0, 0, 0, 0.30);
   }
-  window#whelk-main .whelk-bar { padding: 0 12px; }
+  window#whelk-main .sill { padding: 0 12px; }
   window#whelk-main .whelk-module,
   window#whelk-main .whelk-overflow-toggle,
   window#whelk-main .whelk-overflow-more {

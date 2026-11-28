@@ -3,6 +3,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-//! Compatibility re-export: this module now lives in `whelk-bar`.
+//! Compatibility re-export: this module now lives in `sill`.
 
-pub use whelk_bar::workspaces::*;
+pub use sill::workspaces::*;

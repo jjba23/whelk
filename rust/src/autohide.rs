@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `autohide` project.
 
-pub use whelk_bar::autohide::*;
+pub use sill::autohide::*;

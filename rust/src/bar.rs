@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `bar` project.
 
-pub use whelk_bar::bar::*;
+pub use sill::bar::*;

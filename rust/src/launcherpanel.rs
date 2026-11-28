@@ -5,7 +5,7 @@
 
 //! Compatibility re-export of the separate launcher project.
 //!
-//! WheLK installs a [`crate::launcherhost::WhelkLauncherHost`] so the launcher
+//! WheLK installs a [`crate::launcherhost::FlitLauncherHost`] so the launcher
 //! can read this shell's clipboard and focused menus.
 
-pub use whelk_launcher::launcherpanel::*;
+pub use flit::launcherpanel::*;

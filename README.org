@@ -232,8 +232,8 @@ click, and the command line a keybinding uses to open a surface.
 | the optional lock screen  | install [[https://github.com/jjba23/hasp][hasp]] separately; whelk finds it on =PATH= or through =HASP_BIN= |
 
 The bar surface and the launcher are separate projects too:
-[[https://github.com/jjba23/whelk-bar][whelk-bar]] and
-[[https://github.com/jjba23/whelk-launcher][whelk-launcher]].  WheLK carries pinned
+[[https://github.com/jjba23/sill][Sill]] and
+[[https://github.com/jjba23/flit][Flit]].  WheLK carries pinned
 release snapshots of both under =rust/vendor=.  The bar now owns its own
 global menu, session and window tracking, taskbar, workspace strip, clock and
 Start menu, and can run without WheLK; WheLK supplies its remaining shell

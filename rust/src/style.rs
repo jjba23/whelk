@@ -90,7 +90,7 @@ pub fn solid(color: Option<&str>) -> Option<String> {
 /// stand twice that apart.  At the default spacing of 6 a module is inset 3px
 /// and two neighbouring ones are 12px from text to text -- the proportion the
 /// menu bar uses.
-pub use whelk_bar::style::{module_inner_spacing, module_padding};
+pub use sill::style::{module_inner_spacing, module_padding};
 
 /// Generate one bar's skin, scoped to `widget_id`.
 pub fn css(
@@ -104,7 +104,7 @@ pub fn css(
 
     append_material(&mut output, bar, &root, root_class);
 
-    if root_class == "whelk-bar" {
+    if root_class == "sill" {
         // One set of metrics for every reading: the bar's own padding at the
         // ends, the same inset inside every module, and the row's `spacing`
         // between them.  All three come from the configuration, so a bar that
@@ -300,7 +300,7 @@ fn floating(root_class: &str) -> bool {
         root_class,
         "whelk-panel"
             | "whelk-toast-stack"
-            | "whelk-launcher"
+            | "flit"
             | "whelk-wallpaper-picker"
             | "whelk-wallpaper-menu"
             | "settings-page"

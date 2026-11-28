@@ -68,7 +68,7 @@ fn a_floating_sheet_is_more_opaque_than_the_bar() {
         background: Some("rgba(246, 245, 242, 0.68)".into()),
         ..BarSettings::default()
     };
-    let strip = style::css("whelk-main", &bar, "whelk-bar", None);
+    let strip = style::css("whelk-main", &bar, "sill", None);
     let panel = style::css("whelk-network", &bar, "whelk-panel", None);
 
     near_color(&strip, "background-color: rgba(246, 245, 242, 0.680);");
@@ -96,9 +96,9 @@ fn the_generated_material_matches_the_c_layout() {
         ..BarSettings::default()
     };
 
-    let css = style::css("whelk-main", &bar, "whelk-bar", bar.css.as_deref());
+    let css = style::css("whelk-main", &bar, "sill", bar.css.as_deref());
 
-    near_color(&css, "window#whelk-main .whelk-bar {");
+    near_color(&css, "window#whelk-main .sill {");
     near_color(&css, "color: #f4f4f6;");
     near_color(&css, "background-color: rgba(26, 26, 28, 0.400);");
     near_color(&css, "background-image:");
@@ -113,7 +113,7 @@ fn the_generated_material_matches_the_c_layout() {
     near_color(&css, "border-radius: 10px;");
     near_color(&css, "font-family: \"Inter\";");
     near_color(&css, "font-size: 11pt;");
-    near_color(&css, "window#whelk-main .whelk-bar { padding: 0 12px; }");
+    near_color(&css, "window#whelk-main .sill { padding: 0 12px; }");
     near_color(
         &css,
         "window#whelk-main .whelk-icon {\n  font-family: \"Icons\";\n}",
@@ -140,9 +140,9 @@ fn a_vertical_bar_pads_on_the_vertical_axis() {
         spacing: 8,
         ..BarSettings::default()
     };
-    let css = style::css("whelk-left", &bar, "whelk-bar", None);
+    let css = style::css("whelk-left", &bar, "sill", None);
 
-    near_color(&css, "window#whelk-left .whelk-bar { padding: 12px 0; }");
+    near_color(&css, "window#whelk-left .sill { padding: 12px 0; }");
     near_color(
         &css,
         "window#whelk-left .whelk-overflow-more {\n  padding: 4px 0;\n}",
@@ -151,9 +151,9 @@ fn a_vertical_bar_pads_on_the_vertical_axis() {
 
 #[test]
 fn an_empty_material_has_no_invented_rules() {
-    let css = style::css("whelk-main", &BarSettings::default(), "whelk-bar", None);
+    let css = style::css("whelk-main", &BarSettings::default(), "sill", None);
 
-    near_color(&css, "window#whelk-main .whelk-bar {");
+    near_color(&css, "window#whelk-main .sill {");
     near_color(&css, "border-radius: 0px;");
     assert!(!css.contains("background-color:"));
     assert!(!css.contains("background-image:"));

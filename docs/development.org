@@ -100,7 +100,7 @@ libtest and is not part of that number.  Most of it is ordinary Cargo:
 #+end_src
 
 =--offline= works because =rust/vendor= contains the crate graph -- including
-the pinned =bibelot=, =whelk-bar= and =whelk-launcher= source snapshots -- and
+the pinned =bibelot=, =sill= and =flit= source snapshots -- and
 =.cargo/config.toml= points Cargo at it.  Use the flag in this checkout rather
 than reaching for a network fetch.
 

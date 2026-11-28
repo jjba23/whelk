@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `launcher` project.
 
-pub use whelk_launcher::launcher::*;
+pub use flit::launcher::*;

@@ -13,11 +13,11 @@ window.whelk-surface {
   background-color: transparent;
 }
 
-.whelk-bar {
+.sill {
   padding: 0 12px;
 }
 
-.whelk-bar-box {
+.sill-box {
   min-height: 1px;
 }
 
@@ -26,7 +26,7 @@ window.whelk-surface {
  * bar's ink off at every one of them: inside the bar a button inherits the
  * bar's colour, so a glyph or a mark on it is as bright as the labels beside
  * it.  An accent button still sets its own. */
-.whelk-bar button {
+.sill button {
   color: inherit;
 }
 
@@ -408,7 +408,7 @@ window.whelk-surface {
 
 /* --- launcher ------------------------------------------------------------ */
 
-.whelk-launcher {
+.flit {
   padding: 16px 18px 14px 18px;
   border-radius: 16px;
   background-image: linear-gradient(to bottom, alpha(white, 0.06),
@@ -416,32 +416,32 @@ window.whelk-surface {
   box-shadow: 0 24px 70px alpha(black, 0.48), 0 2px 8px alpha(black, 0.20);
 }
 
-.whelk-launcher-header {
+.flit-header {
   padding: 0 2px 4px 2px;
 }
 
-.whelk-launcher-brand {
+.flit-brand {
   padding-top: 1px;
 }
 
-.whelk-launcher-mark {
+.flit-mark {
   font-size: 0.82em;
   padding-top: 2px;
 }
 
-.whelk-launcher-title {
+.flit-title {
   font-size: 1.1em;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-.whelk-launcher-subtitle {
+.flit-subtitle {
   opacity: 0.48;
   font-size: 0.78em;
   letter-spacing: 0.08em;
 }
 
-.whelk-launcher-close {
+.flit-close {
   min-width: 30px;
   min-height: 30px;
   padding: 4px;
@@ -451,12 +451,12 @@ window.whelk-surface {
               background-color 120ms ease-in-out;
 }
 
-.whelk-launcher-close:hover {
+.flit-close:hover {
   opacity: 1;
   background-color: alpha(currentColor, 0.12);
 }
 
-.whelk-launcher-entry {
+.flit-entry {
   font-size: 1.18em;
   min-height: 44px;
   padding: 0 12px;
@@ -466,41 +466,41 @@ window.whelk-surface {
   box-shadow: inset 0 1px alpha(white, 0.04);
 }
 
-.whelk-launcher-entry:focus {
+.flit-entry:focus {
   border-color: alpha(currentColor, 0.42);
   box-shadow: 0 0 0 3px alpha(currentColor, 0.08),
               inset 0 1px alpha(white, 0.04);
 }
 
-.whelk-launcher-mode {
+.flit-mode {
   opacity: 0.58;
   font-size: 0.78em;
   letter-spacing: 0.02em;
   padding: 1px 3px;
 }
 
-.whelk-launcher-hint {
+.flit-hint {
   opacity: 0.42;
   font-size: 0.78em;
   padding: 2px 2px 0 2px;
 }
 
-.whelk-launcher-footer {
+.flit-footer {
   padding: 2px 2px 0 2px;
 }
 
-.whelk-launcher-zoom-label {
+.flit-zoom-label {
   opacity: 0.48;
   font-size: 0.78em;
 }
 
-.whelk-launcher-zoom-value {
+.flit-zoom-value {
   opacity: 0.62;
   font-size: 0.78em;
   min-width: 42px;
 }
 
-.whelk-launcher-zoom {
+.flit-zoom {
   min-width: 26px;
   min-height: 26px;
   padding: 2px 7px;
@@ -510,50 +510,50 @@ window.whelk-surface {
               background-color 100ms ease-in-out;
 }
 
-.whelk-launcher-zoom:hover {
+.flit-zoom:hover {
   opacity: 1;
   background-color: alpha(currentColor, 0.10);
 }
 
-.whelk-launcher-grip {
+.flit-grip {
   opacity: 0.36;
   padding: 0 2px 0 6px;
   font-size: 0.95em;
 }
 
-.whelk-launcher-scroller {
+.flit-scroller {
   background-color: alpha(black, 0.13);
   border: 1px solid alpha(currentColor, 0.08);
   border-radius: 12px;
   padding: 4px;
 }
 
-.whelk-launcher-list {
+.flit-list {
   background: transparent;
   padding: 2px;
 }
 
-.whelk-launcher-list row {
+.flit-list row {
   padding: 0;
   background: transparent;
 }
 
-.whelk-launcher-row {
+.flit-row {
   padding: 8px 10px;
   border-radius: 9px;
   transition: background-color 100ms ease-in-out;
 }
 
-.whelk-launcher-list row:hover .whelk-launcher-row {
+.flit-list row:hover .flit-row {
   background: alpha(currentColor, 0.07);
 }
 
-.whelk-launcher-list row:selected .whelk-launcher-row {
+.flit-list row:selected .flit-row {
   background: alpha(currentColor, 0.15);
   box-shadow: inset 2px 0 alpha(currentColor, 0.85);
 }
 
-.whelk-launcher-icon {
+.flit-icon {
   min-width: 28px;
   min-height: 28px;
   padding: 4px;
@@ -561,17 +561,17 @@ window.whelk-surface {
   background-color: alpha(currentColor, 0.08);
 }
 
-.whelk-launcher-empty {
+.flit-empty {
   padding: 54px 24px;
   opacity: 0.52;
   font-size: 0.95em;
 }
 
-.whelk-launcher-name {
+.flit-name {
   font-weight: 600;
 }
 
-.whelk-launcher-detail {
+.flit-detail {
   opacity: 0.55;
   font-size: 0.85em;
 }
@@ -877,19 +877,19 @@ window.whelk-settings-window {
   font-size: 0.84em;
 }
 
-.whelk-bar-menu {
+.sill-menu {
   padding: 4px;
   min-width: 190px;
 }
 
-.whelk-bar-menu-heading {
+.sill-menu-heading {
   color: alpha(currentColor, 0.55);
   font-size: 0.76em;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
-.whelk-bar-menu button {
+.sill-menu button {
   border-radius: 6px;
   padding: 6px 8px;
 }

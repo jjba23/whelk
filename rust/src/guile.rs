@@ -31,7 +31,7 @@ use crate::nightlight::Config as NightLightConfig;
 use crate::settings::{ClipboardSettings, SchemeValue, WallpaperSettings};
 use crate::startmenu::MenuEntry;
 use bibelot::WidgetConfig;
-use whelk_launcher::style::LauncherSettings;
+use flit::style::LauncherSettings;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GuileError {

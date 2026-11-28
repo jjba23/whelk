@@ -203,7 +203,7 @@ fn print_css(bars: &[BarSettings]) {
         );
         print!(
             "{}",
-            style::css(&widget_ids[index], bar, "whelk-bar", bar.css.as_deref())
+            style::css(&widget_ids[index], bar, "sill", bar.css.as_deref())
         );
     }
 }

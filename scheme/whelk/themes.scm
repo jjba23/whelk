@@ -82,7 +82,7 @@ the bar simply keeps its own colours, and the name is reported once."
    (flare . 0.08)
    ;; The one thing the material numbers cannot say: this era named the shell
    ;; with the heaviest weight it had.
-   (css . ".whelk-bar .whelk-start-button { font-weight: 700; }\n")))
+   (css . ".sill .whelk-start-button { font-weight: 700; }\n")))
 
 (register-theme!
  'metal-2003
@@ -113,7 +113,7 @@ the bar simply keeps its own colours, and the name is reported once."
    ;; The late-2000s menu bar was a square slab; its popovers kept the radius.
    ;; The generated material paints the radius and the configuration's own
    ;; rule is deliberately last, so this one still wins on the bar alone.
-   (css . ".whelk-bar { border-radius: 0; }\n")))
+   (css . ".sill { border-radius: 0; }\n")))
 
 (register-theme!
  'flat-2014

@@ -9,6 +9,18 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.57.0 (2026-11-28)
+
+*** Changed
+
+- *The bar and launcher have their final names.*  =whelk-bar= is now [[https://github.com/jjba23/sill][Sill]]
+  (=sill=) and =whelk-launcher= is now [[https://github.com/jjba23/flit][Flit]] (=flit=).
+  The crates, imports, vendored snapshots, CSS root classes (=.sill=, =.flit=),
+  widget prefixes, window titles and layer namespaces carry the new names.
+  WheLK uses =sill::= and =flit::= directly; the generated bar and launcher
+  roots are now =.sill= and =.flit=, so an existing custom stylesheet must
+  rename those two selectors.
+
 ** v0.56.0 (2026-11-28)
 
 *** Added

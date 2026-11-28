@@ -5,4 +5,4 @@
 
 //! Compatibility re-export of the separate `filesearch` project.
 
-pub use whelk_launcher::filesearch::*;
+pub use flit::filesearch::*;
