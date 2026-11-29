@@ -9,10 +9,7 @@ use whelk_rs::guile::{Guile, scheme_string_literal};
 use whelk_rs::settings::{Animation, Fit};
 
 fn scheme_dirs() -> Vec<PathBuf> {
-    vec![
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../scheme"),
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("vendor/bibelot/scheme"),
-    ]
+    vec![PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../scheme")]
 }
 
 fn write_settings(directory: &std::path::Path, body: &str) -> PathBuf {
@@ -167,76 +164,9 @@ fn guile_reads_the_real_shell_wallpaper_settings() {
         Some("Ship the release.")
     );
 
-    // The card theme is the widget project's Scheme module, read through this
-    // shell's one Guile runtime.
-    let widget_theme = guile.load_widget_theme().expect("load the widget theme");
-    assert_eq!(widget_theme, bibelot::Theme::default());
-
-    // A user file is evaluated inside `(bibelot theme)` and only changes what
-    // it names.  This binary has one thread and one Guile runtime, so the
-    // process environment is safe to point at a temporary file here.
-    let theme_file = directory.path().join("bibelot-theme.scm");
-    std::fs::write(&theme_file, "(configure-widgets! #:card-padding 20)")
-        .expect("write the widget theme");
-    // SAFETY: this test binary is single-threaded by construction.
-    unsafe { std::env::set_var("BIBELOT_THEME", &theme_file) };
-    let themed = guile
-        .load_widget_theme()
-        .expect("load the user widget theme");
-    // SAFETY: as above.
-    unsafe { std::env::remove_var("BIBELOT_THEME") };
-    assert_eq!(themed.card_padding, 20);
-    assert_eq!(themed.card_gap, bibelot::Theme::default().card_gap);
-    assert_eq!(
-        guile
-            .load_widget_theme()
-            .expect("the defaults after a user theme")
-            .card_padding,
-        14
-    );
-
-    let menu_sources = guile
-        .load_menu_sources(&config_path)
-        .expect("load application menu sources");
-    let firefox = menu_sources
-        .dictionary_for("org.mozilla.firefox")
-        .expect("the dictionary knows Firefox");
-
-    assert_eq!(firefox.name, "Firefox");
-
-    let firefox_file = firefox
-        .menus
-        .iter()
-        .find(|menu| menu.label == "File")
-        .expect("Firefox has a File menu");
-
-    assert!(firefox_file.items.iter().any(|item| {
-        item.label == "New Tab"
-            && item
-                .sequence
-                .as_ref()
-                .and_then(|sequence| sequence.format(whelk_rs::chord::ChordStyle::Cua))
-                .as_deref()
-                == Some("Ctrl+T")
-    }));
-
-    let orbit = menu_sources
-        .orbit_for("org.kde.akregator")
-        .expect("the Orbit corpus knows Akregator");
-
-    assert_eq!(orbit.name, "Akregator");
-    assert!(orbit.menus.len() >= 8);
-
-    let orbit_file = orbit
-        .menus
-        .iter()
-        .find(|menu| menu.label == "File")
-        .expect("Akregator has a File menu");
-
-    assert!(orbit_file.entries.iter().any(|entry| {
-        matches!(entry, whelk_rs::menuapps::OrbitEntry::Item { label, shortcut, .. }
-            if label == "Print…" && shortcut.as_deref() == Some("<Ctrl>P"))
-    }));
+    // The card theme and the application menu sources are no longer read here:
+    // Bibelot owns `(bibelot theme)` and Sill owns the menu producer chain, so
+    // each reads its own Scheme module in its own process.
 
     let bars = guile.load_bars(&config_path).expect("load bar settings");
     assert_eq!(bars.len(), 1);

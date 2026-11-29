@@ -9,18 +9,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
-name = "bibelot"
-version = "0.1.0"
-dependencies = [
- "gio",
- "gtk4",
- "gtk4-layer-shell",
- "libc",
- "pkg-config",
- "tempfile",
-]
-
-[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -118,19 +106,6 @@ name = "find-msvc-tools"
 version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
-
-[[package]]
-name = "flit"
-version = "0.2.0"
-dependencies = [
- "gdk-pixbuf",
- "gio",
- "gtk4",
- "gtk4-layer-shell",
- "libc",
- "pkg-config",
- "tempfile",
-]
 
 [[package]]
 name = "futures-channel"
@@ -717,21 +692,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
-name = "sill"
-version = "0.3.0"
-dependencies = [
- "gio",
- "gtk4",
- "gtk4-layer-shell",
- "libc",
- "pkg-config",
- "tempfile",
- "wayland-client",
- "wayland-protocols-wlr",
- "wayland-scanner",
-]
-
-[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -934,17 +894,14 @@ dependencies = [
 
 [[package]]
 name = "whelk-rs"
-version = "0.58.0"
+version = "0.60.0"
 dependencies = [
- "bibelot",
- "flit",
  "gdk-pixbuf",
  "gio",
  "gtk4",
  "gtk4-layer-shell",
  "libc",
  "pkg-config",
- "sill",
  "tempfile",
  "wayland-client",
  "wayland-protocols-wlr",
@@ -1001,4 +958,4 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.58.0"
+version = "0.60.0"

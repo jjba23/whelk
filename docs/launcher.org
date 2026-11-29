@@ -4,6 +4,8 @@
 
 One overlay, one entry, eleven modes: applications, windows, commands, arithmetic, files, the web, ssh hosts, closing a window, the clipboard, the focused application's menus, and a menu a command generates.
 
+The overlay is [[https://github.com/jjba23/flit][Flit]], a separate program since 0.59.  =whelk --launcher= forwards to it over [[file:ipc.org][the control bus]] and starts it if it is not running; the clipboard rows and the shell actions it offers are answered by WheLK on the same socket.
+
 * One overlay, eleven modes
 
 =whelk --launcher= opens one overlay with one entry, and matches fuzzily: the

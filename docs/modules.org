@@ -4,6 +4,8 @@
 
 Twenty-four module kinds, one shape: the options they share, the options each one adds, and a worked example.
 
+Since 0.59 the modules are drawn by [[https://github.com/jjba23/sill][Sill]], the bar program.  WheLK evaluates this page's constructors, writes them into the bar snapshot, and starts Sill; nothing of the bar is compiled into the shell.  Fifteen kinds that used to live in WheLK moved to Sill in that release.  Three are still WheLK-side and are named in [[file:ipc.org][the control bus]]: =character=, =clipboard= and =scheme=.
+
 All constructors are the same shape -- a kind plus keyword options -- and all
 accept the shared options:
 

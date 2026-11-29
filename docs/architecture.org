@@ -27,12 +27,10 @@ flowchart TD
     subgraph shell["Rust - what the shell runs"]
         APP["main.rs, supervisor.rs, signals.rs<br/>process, single instance, shutdown"]
         UI["ui.rs<br/>bar host, reload, hotplug, idle"]
-        BAR["sill<br/>surfaces, fold, module host,<br/>global menu and window tracking"]
-        LAUNCH["flit<br/>card, modes, data, ranking"]
-        BARFACTORY["barfactory.rs<br/>the host's module table"]
-        MODULES["*bar.rs<br/>WheLK-only readings"]
-        SURFACES["networkpanel.rs, daemons.rs,<br/>bibelot cards"]
-        POLICY["settings.rs, format.rs,<br/>session.rs, workspaces.rs, ..."]
+        BAR["bus.rs, surfaces.rs<br/>snapshots, child programs, events"]
+        LAUNCH["networkpanel.rs, preferences.rs,<br/>osd.rs, desktopmenu.rs"]
+        SURFACES["daemons.rs<br/>Dusk, Mural, Chime"]
+        POLICY["settings.rs, clipboard.rs,<br/>idle.rs, session.rs, ..."]
         STYLE["style.rs<br/>the generated skin"]
     end
 
@@ -50,12 +48,10 @@ flowchart TD
     CFG --> APP
     APP --> UI
     UI --> BAR
-    BAR --> BARFACTORY
-    BARFACTORY --> MODULES
     UI --> LAUNCH
     UI --> SURFACES
-    BAR --> STYLE
-    MODULES --> POLICY
+    UI --> STYLE
+    BAR --> POLICY
     SURFACES --> POLICY
 #+end_src
 
@@ -79,38 +75,47 @@ flowchart TD
   rust/src/main.rs        the command line and process entry
   rust/src/supervisor.rs  child lifetime and the pure restart decision
   rust/src/posix.rs       the audited signal, kill and getpid calls
-  rust/src/ui.rs          one bar set, its reload and monitor model, the idle
-                          manager and the shell actions
+  rust/src/ui.rs          the shell: the clipboard, idle, the network panel,
+                          the HUD, the desktop menu, the settings window, and
+                          the reload and monitor model
   rust/src/daemons.rs     child lifetime for Dusk, Mural and Chime
-  sill                    a bar = edge, layer, fold, auto-hide, host, global
-                          menu, session/window tracking, taskbar and clock
-  rust/src/barfactory.rs  the host's table; delegates bar-owned kinds
-  rust/src/*bar.rs        one reading per WheLK-only module
   rust/src/style.rs       the generated skin every surface wears
-       |
-  flit                    the launcher card, its data and host boundary
-  rust/src/networkpanel.rs
-                          the independently presented network surface
-  bibelot::Widgets        the desktop cards, vendored as a pinned snapshot
+  rust/src/bus.rs         the control socket: JSON lines, one frame per line,
+                          peer-uid checked, events pushed to surfaces
+  rust/src/surfaces.rs    the snapshots and the three child programs
+       |                       |
+       |  bar.json, widgets.json, launcher.json
+       |                       |
+  rust/src/networkpanel.rs   sill   the bar: edge, layer, fold, auto-hide,
+  rust/src/preferences.rs           module host, global menu, session and
+  rust/src/osd.rs                   window tracking, taskbar, clock
+                          flit   the launcher card, its data and ranking
+                          bibelot  the desktop cards, their readings and state
 #+end_src
+
+The three programs at the bottom of that diagram are *processes*.  They read a
+snapshot WheLK writes, answer on the socket, and are updated and packaged on
+their own schedule; [[file:ipc.org][the control bus]] is the contract.
 
 * The boundaries are the design
 
 - *Scheme never becomes a pointer in application code.*  =guile/sys.rs= owns
   the reviewed libguile declarations; =guile.rs= turns SCM values into owned
   Rust strings, numbers and lists.  No widget holds a =SCM= value.
-- *A module is a value, not a subclass.*  A module kind is a row in
-  =barfactory.rs=; its reading and widget live in the matching =*bar.rs= file.
-  A module reports through the shared =barmodule.rs= host, so its timer,
-  cancellation, deadline and mouse options are the same as every other kind.
-- *A bar is a small library with a host.*  =sill= turns a typed
-  =BarSettings= into one layer-shell surface per selected output and owns the
-  global menu, window/workspace tracking, taskbar and clock; =ui.rs= supplies
-  the remaining shell modules and the shell's stylesheet.  =StandardHost= is
-  the same bar without WheLK.  Launchers,
-  panels use the same surface vocabulary without pretending to be a bar; the
-  lock screen is hasp's, the notification daemon is Chime's, and the background
-  and night light are Mural's and Dusk's, each in another process.
+- *A module is a value, not a subclass.*  A module kind is a row in the bar's
+  own factory table, in Sill; its reading and widget live in the matching
+  =*bar.rs= file there.  A module reports through the shared module host, so its
+  timer, cancellation, deadline and mouse options are the same as every other
+  kind.  WheLK's =status.rs= still explains what each kind needs from the
+  machine, because that is a fact about the system, not about the widget.
+- *A surface is a program with a contract.*  Sill draws the bar, Flit the
+  launcher and Bibelot the cards.  WheLK evaluates the settings, writes each a
+  snapshot and starts it; everything after that is a request or an event on the
+  socket.  The shell's own panes -- the network panel, the HUD, the desktop
+  menu, the settings window -- use the same surface vocabulary without
+  pretending to be a bar.  The lock screen is hasp's, notifications are
+  Chime's, and the background and night light are Mural's and Dusk's, each in
+  another process.
 - *CSS is structure plus skin.*  =resources/css/whelk.css= is no longer a
   compiled resource; the Rust surfaces generate their structural and thematic
   CSS in =style.rs= and the per-surface modules, scoped to each window id.

@@ -23,7 +23,6 @@ use gtk::prelude::*;
 use gtk4 as gtk;
 
 use crate::bar::BarSettings;
-use crate::barfactory;
 use crate::logind::LOGIND_NAME;
 use crate::session::{self, Detection, Session};
 
@@ -737,8 +736,39 @@ pub fn json_string(value: &str) -> String {
     output
 }
 
-/// The kinds the status report knows how to judge.  Exposed so the test that
-/// compares it with the factory table does not have to duplicate the list.
+/// The module kinds the report knows how to judge, in the bar's own order.
+///
+/// The readings moved to Sill, which keeps the same names; this table is what
+/// the report can explain, so a kind it has never heard of cannot pass
+/// unmentioned.
+pub const KINDS: &[&str] = &[
+    "audio",
+    "backlight",
+    "battery",
+    "bluetooth",
+    "character",
+    "clock",
+    "clipboard",
+    "cpu",
+    "custom",
+    "inhibit",
+    "keyboard",
+    "language",
+    "media-controls",
+    "memory",
+    "menu",
+    "mpris",
+    "power-profile",
+    "scheme",
+    "start",
+    "tasks",
+    "tray",
+    "wifi",
+    "window",
+    "workspaces",
+];
+
+/// The kinds the status report knows how to judge.
 pub fn known_kinds() -> impl Iterator<Item = &'static str> {
-    barfactory::kinds()
+    KINDS.iter().copied()
 }

@@ -3,17 +3,22 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-//! The Rust-owned shell surfaces.
+//! The shell process: one application, the shell's own panes, and the bus.
 //!
-//! One bar is built for every monitor selected by its declarative rule.  The
-//! display's monitor model and the settings file are both watched: a hotplug or
-//! a save tears the old windows down and evaluates the rules again.  The old
-//! windows own their modules, so destroying a window stops its timers and
-//! cancels its in-flight commands through the shared module host.
+//! The bar, the launcher and the desktop cards are separate programs (Sill,
+//! Flit and Bibelot) that WheLK starts and feeds through the runtime snapshots
+//! and the control socket.  What stays in this process is what the shell owns:
+//! the evaluated settings, the clipboard, the idle and logind policy, the
+//! network panel, the volume and brightness HUD, the desktop menu, the settings
+//! window, the sessions daemon supervision and the lock screen's trigger.
+//!
+//! A surface that is not installed, or that crashed, is not a broken shell: its
+//! commands degrade to a message and every shell-owned pane keeps working.
 
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use gtk::gio::prelude::ApplicationCommandLineExt;
@@ -21,28 +26,26 @@ use gtk::prelude::*;
 use gtk4 as gtk;
 
 use crate::about;
-use crate::bar::{BarSettings, ModuleSpec};
-use crate::barfactory::{self, ModuleContext};
-use crate::barmonitors::{BarPlacement, DEFAULT_MONITOR, plan_bars};
-use crate::cli::{FORWARDED_OPTIONS, Request, Requests};
-use crate::clipboard::Clipboard;
+use crate::bus::{Reply, Request, Responder};
+use crate::cli::{FORWARDED_OPTIONS, Request as CliRequest, Requests};
+use crate::clipboard::{self, Clipboard};
 use crate::command;
 use crate::config::{ConfigLoader, LoadedConfig};
 use crate::daemons::Daemons;
 use crate::desktopmenu::{self, DesktopCommand, DesktopMenu, DesktopMenuState};
 use crate::frost;
 use crate::idle::Idle;
-use crate::launcherhost::{FlitLauncherHost, launcher_style};
-use crate::launcherpanel::Launcher;
-use crate::menuapps::MenuSources;
+use crate::json::Json;
 use crate::networkpanel::NetworkPanel;
 use crate::osd::Osd;
 use crate::preferences::{self, PreferenceValue, Preferences, ReadFn, ReloadFn, SaveFn, Snapshot};
-use crate::session::Session;
 use crate::sources;
-use crate::startmenu::MenuEntry;
-use crate::style;
-use bibelot::Widgets;
+use crate::surfaces::{self, Surfaces, method};
+
+/// How long a surface waits for the shell to answer a bus request before it is
+/// told the shell is busy.  The answer path is a main-loop hop, so this is the
+/// time a frozen UI takes to become an explicit error instead of a hang.
+const BUS_ANSWER_TIMEOUT: Duration = Duration::from_secs(5);
 
 const CONFIG_RELOAD_DEBOUNCE: Duration = Duration::from_millis(250);
 
@@ -50,23 +53,10 @@ thread_local! {
     /// One manager owns the idle timer and its logind inhibitor for as long as
     /// the shell runs.
     static IDLE: std::cell::RefCell<Option<Idle>> = const { std::cell::RefCell::new(None) };
-    /// How a bar writes a shelf state back to the GUI preferences, installed
-    /// once by the shell: a chevron that the reader opened must stay open
-    /// across the reload its own click might cause.
-    static SHELF_SAVE: std::cell::RefCell<Option<ShelfSaver>> =
-        const { std::cell::RefCell::new(None) };
-}
-
-/// How a bar writes the shelf's state back to the GUI preferences.
-type ShelfSaver = Rc<dyn Fn(bool)>;
-
-/// Remember whether the overflow shelf is open.
-fn save_shelf_state(expanded: bool) {
-    let saver = SHELF_SAVE.with(|slot| slot.borrow().clone());
-
-    if let Some(saver) = saver {
-        saver(expanded);
-    }
+    /// The running shell, for the bus responder.  The bus answers on a
+    /// connection thread; `MainContext::invoke` hops to this thread, and this
+    /// slot is what the closure finds when it gets there.
+    static SHELL: std::cell::RefCell<Option<ShellRef>> = const { std::cell::RefCell::new(None) };
 }
 
 struct Bootstrap {
@@ -74,6 +64,7 @@ struct Bootstrap {
     loaded: LoadedConfig,
     config_label: String,
     hold: gtk::gio::ApplicationHoldGuard,
+    surfaces: Surfaces,
 }
 
 type ShellRef = Rc<RefCell<Shell>>;
@@ -151,11 +142,16 @@ pub fn run(mut loader: ConfigLoader, config_label: String) -> gtk::glib::ExitCod
         // application so it can wait for the monitor that makes the rule true.
         let hold = application.hold();
 
+        // The bus exists before the first surface starts, so a program that
+        // connects immediately is answered by the shell that owns it.
+        let surfaces = Surfaces::start(bus_responder());
+
         *bootstrap.borrow_mut() = Some(Bootstrap {
             loader,
             loaded,
             config_label,
             hold,
+            surfaces,
         });
     }
 
@@ -177,6 +173,7 @@ pub fn run(mut loader: ConfigLoader, config_label: String) -> gtk::glib::ExitCod
             bootstrap.loaded,
             bootstrap.config_label,
             bootstrap.hold,
+            bootstrap.surfaces,
         );
 
         *activate_slot.borrow_mut() = Some(shell);
@@ -212,24 +209,213 @@ pub fn run(mut loader: ConfigLoader, config_label: String) -> gtk::glib::ExitCod
     });
 
     add_quit_action(&application);
-    add_simple_action(&application, &slot, "reload", Request::Reload);
-    add_simple_action(&application, &slot, "reveal-bar", Request::Reveal);
-    add_simple_action(&application, &slot, "settings", Request::Settings);
-    add_simple_action(&application, &slot, "notifications", Request::Notifications);
-    add_simple_action(&application, &slot, "night-light", Request::NightLight);
-    add_simple_action(&application, &slot, "inhibit", Request::Inhibit(None));
+    add_simple_action(&application, &slot, "reload", CliRequest::Reload);
+    add_simple_action(&application, &slot, "reveal-bar", CliRequest::Reveal);
+    add_simple_action(&application, &slot, "settings", CliRequest::Settings);
+    add_simple_action(
+        &application,
+        &slot,
+        "notifications",
+        CliRequest::Notifications,
+    );
+    add_simple_action(&application, &slot, "night-light", CliRequest::NightLight);
+    add_simple_action(&application, &slot, "inhibit", CliRequest::Inhibit(None));
     add_string_action(&application, &slot, "launcher", |value| {
-        Request::Launcher((!value.is_empty()).then_some(value))
+        CliRequest::Launcher((!value.is_empty()).then_some(value))
     });
-    add_string_action(&application, &slot, "menu", Request::Menu);
+    add_string_action(&application, &slot, "menu", CliRequest::Menu);
     add_string_action(&application, &slot, "network", |value| {
-        Request::Network(Some(value))
+        CliRequest::Network(Some(value))
     });
 
     // The real command line is handed to GApplication, not replaced with a
     // synthetic program name: a second `whelk --launcher` must be parsed
     // and forwarded instead of starting a second shell.
     application.run()
+}
+
+/// The bus responder: hop to the main loop, answer from the live shell, and give
+/// up after [`BUS_ANSWER_TIMEOUT`] rather than block a surface forever.
+fn bus_responder() -> Responder {
+    Arc::new(move |request: Request| {
+        let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+        let context = gtk::glib::MainContext::default();
+
+        context.invoke(move || {
+            let reply = answer(&request);
+
+            let _ = sender.send(reply);
+        });
+
+        receiver
+            .recv_timeout(BUS_ANSWER_TIMEOUT)
+            .unwrap_or_else(|_| {
+                Reply::error("the shell did not answer in time (is its main loop blocked?)")
+            })
+    })
+}
+
+/// Answer one request from a surface program.  Runs on the shell's thread.
+fn answer(request: &Request) -> Reply {
+    let Some(shell) = SHELL.with(|slot| slot.borrow().clone()) else {
+        return Reply::error("the shell is starting");
+    };
+
+    match request.method.as_str() {
+        method::HELLO => {
+            let shell = shell.borrow();
+            let socket = shell
+                .surfaces
+                .bus()
+                .map(|bus| bus.path().to_path_buf())
+                .unwrap_or_default();
+
+            surfaces::hello_reply(shell.surfaces.paths(), &socket)
+        }
+        method::PING => surfaces::ping_reply(),
+        method::COMMAND => command_answer(&shell, request),
+        method::CLIPBOARD_STATUS => clipboard_status(),
+        method::CLIPBOARD_ROWS => clipboard_rows(&shell),
+        method::CLIPBOARD_COPY => clipboard_action(&shell, |clipboard| {
+            clipboard.copy(request.string("text").unwrap_or_default())
+        }),
+        method::CLIPBOARD_RESTORE => clipboard_action(&shell, |clipboard| {
+            clipboard.restore(request.string("id").unwrap_or_default())
+        }),
+        method::CLIPBOARD_PIN => clipboard_action(&shell, |clipboard| {
+            clipboard.toggle_pin(request.string("id").unwrap_or_default())
+        }),
+        method::CLIPBOARD_REMOVE => clipboard_action(&shell, |clipboard| {
+            clipboard.remove(request.string("id").unwrap_or_default())
+        }),
+        method::CLIPBOARD_UNDO => {
+            clipboard_action(&shell, |clipboard: Clipboard| clipboard.undo_remove())
+        }
+        // The focused application's menu producer lives with the bar (Sill),
+        // which owns the AT-SPI and DBusMenu chain.  Until Flit can ask Sill
+        // directly, the snapshot is empty and the launcher shows its named
+        // empty state instead of a stale menu.
+        method::MENU_SNAPSHOT => Reply::ok(Json::object_of(vec![
+            ("app_name", Json::from("")),
+            ("rows", Json::Array(Vec::new())),
+        ])),
+        method::MENU_ACTIVATE => Reply::error("the menu producer is not served by the shell"),
+        "preference.set" => preference_set(&shell, request),
+        "bar.reveal" => {
+            shell.borrow_mut().surfaces.reveal_bar();
+
+            Reply::done()
+        }
+        "widgets.toggle" => {
+            shell.borrow_mut().toggle_widgets();
+
+            Reply::done()
+        }
+        other => Reply::error(format!("unknown method {other:?}")),
+    }
+}
+
+fn command_answer(shell: &ShellRef, request: &Request) -> Reply {
+    let Some(application) = shell.borrow().application.upgrade() else {
+        return Reply::error("the shell is shutting down");
+    };
+    let Some(command) = request.string("name") else {
+        return Reply::error("a command needs a 'name'");
+    };
+    let argument = request.string("argument").map(str::to_owned);
+
+    let parsed = match command {
+        "launcher" => CliRequest::Launcher(argument.filter(|value| !value.is_empty())),
+        "menu" => CliRequest::Menu(argument.unwrap_or_default()),
+        "session-menu" => CliRequest::SessionMenu,
+        "clipboard" => CliRequest::Clipboard,
+        "settings" => CliRequest::Settings,
+        "about" => CliRequest::About,
+        "lock" => CliRequest::Lock,
+        "network" => CliRequest::Network(argument),
+        "reload" => CliRequest::Reload,
+        "quit" => CliRequest::Quit,
+        "notifications" => CliRequest::Notifications,
+        "night-light" => CliRequest::NightLight,
+        "inhibit" => CliRequest::Inhibit(argument),
+        "idle-status" => CliRequest::IdleStatus,
+        "preset" => CliRequest::Preset(argument),
+        "reveal-bar" => CliRequest::Reveal,
+        other => return Reply::error(format!("unknown command {other:?}")),
+    };
+
+    perform(&application, shell, parsed, None);
+
+    Reply::done()
+}
+
+fn clipboard_status() -> Reply {
+    let Some(clipboard) = Clipboard::current() else {
+        return Reply::error("the clipboard service is unavailable");
+    };
+
+    Reply::ok(Json::object_of(vec![
+        ("paused", Json::from(clipboard.is_paused())),
+        ("text", Json::from(clipboard.status_line())),
+        ("count", Json::from(clipboard.entries().len())),
+    ]))
+}
+
+fn clipboard_rows(_shell: &ShellRef) -> Reply {
+    let Some(clipboard) = Clipboard::current() else {
+        return Reply::error("the clipboard service is unavailable");
+    };
+
+    let rows = clipboard
+        .entries()
+        .into_iter()
+        .map(|entry| {
+            Json::object_of(vec![
+                ("id", Json::from(entry.id.clone())),
+                ("label", Json::from(clipboard::entry_label(&entry))),
+                ("detail", Json::from(clipboard::entry_detail(&entry))),
+                ("pinned", Json::from(entry.pinned)),
+            ])
+        })
+        .collect();
+
+    Reply::ok(Json::object_of(vec![("rows", Json::Array(rows))]))
+}
+
+fn clipboard_action(_shell: &ShellRef, action: impl Fn(Clipboard) -> bool) -> Reply {
+    let Some(clipboard) = Clipboard::current() else {
+        return Reply::error("the clipboard service is unavailable");
+    };
+
+    if action(clipboard) {
+        Reply::done()
+    } else {
+        Reply::error("the clipboard refused the request")
+    }
+}
+
+/// Save one GUI preference on a surface's behalf: the bar remembers whether its
+/// overflow shelf is open the same way the settings window does.
+fn preference_set(shell: &ShellRef, request: &Request) -> Reply {
+    let Some(key) = request.string("key") else {
+        return Reply::error("preference.set needs a 'key'");
+    };
+    let Some(value) = request.params.get("value") else {
+        return Reply::error("preference.set needs a 'value'");
+    };
+
+    let value = match value {
+        Json::Bool(value) => PreferenceValue::Bool(*value),
+        Json::String(value) => PreferenceValue::Text(value.clone()),
+        Json::Number(value) if value.fract() == 0.0 => PreferenceValue::Integer(*value as i64),
+        Json::Number(value) => PreferenceValue::Decimal(*value),
+        _ => return Reply::error("preference.set accepts a boolean, number or string"),
+    };
+
+    match shell.borrow_mut().loader.save_preference(key, &value) {
+        Ok(()) => Reply::done(),
+        Err(error) => Reply::error(format!("could not save '{key}': {error}")),
+    }
 }
 
 /// Read the options GApplication parsed for this invocation.  `--config` is
@@ -285,7 +471,7 @@ fn add_simple_action(
     application: &gtk::Application,
     slot: &ShellSlot,
     name: &str,
-    request: Request,
+    request: CliRequest,
 ) {
     let action = gtk::gio::SimpleAction::new(name, None);
     let slot = slot.clone();
@@ -304,7 +490,7 @@ fn add_string_action(
     application: &gtk::Application,
     slot: &ShellSlot,
     name: &str,
-    request: fn(String) -> Request,
+    request: fn(String) -> CliRequest,
 ) {
     let action = gtk::gio::SimpleAction::new(name, Some(gtk::glib::VariantTy::STRING));
     let slot = slot.clone();
@@ -328,18 +514,18 @@ fn add_string_action(
 fn perform(
     application: &gtk::Application,
     shell: &ShellRef,
-    request: Request,
+    request: CliRequest,
     command_line: Option<&gtk::gio::ApplicationCommandLine>,
 ) -> bool {
     match request {
-        Request::Quit => {
+        CliRequest::Quit => {
             application.quit();
 
             return false;
         }
-        Request::Reload => shell.borrow_mut().reload(),
-        Request::Settings => present_preferences(shell),
-        Request::About => {
+        CliRequest::Reload => shell.borrow_mut().reload(),
+        CliRequest::Settings => present_preferences(shell),
+        CliRequest::About => {
             let style = shell
                 .borrow()
                 .loaded
@@ -351,48 +537,41 @@ fn perform(
 
             about::show_program(&style, &label);
         }
-        Request::Lock => crate::hasp::lock(),
-        Request::Menu(command) => {
-            if let Some(launcher) = Launcher::current() {
-                launcher.show_menu(&command);
-            }
-        }
-        Request::SessionMenu => {
-            if let Some(launcher) = Launcher::current() {
-                launcher.show_session_menu();
-            }
-        }
-        Request::Launcher(mode) => {
-            Launcher::show_current(mode.as_deref().filter(|mode| !mode.is_empty()));
-        }
-        Request::Clipboard => Launcher::show_current(Some("clipboard")),
-        Request::ClipboardStatus => {
+        CliRequest::Lock => crate::hasp::lock(),
+        CliRequest::Menu(command) => shell.borrow_mut().surfaces.open_menu(&command),
+        CliRequest::SessionMenu => shell.borrow_mut().surfaces.open_session_menu(),
+        CliRequest::Launcher(mode) => shell
+            .borrow_mut()
+            .surfaces
+            .open_launcher(mode.as_deref().filter(|mode| !mode.is_empty())),
+        CliRequest::Clipboard => shell.borrow_mut().surfaces.open_launcher(Some("clipboard")),
+        CliRequest::ClipboardStatus => {
             if let Some(clipboard) = Clipboard::current() {
                 say(command_line, &format!("{}\n", clipboard.status_line()));
             }
         }
-        Request::ClipboardPause => {
+        CliRequest::ClipboardPause => {
             if let Some(clipboard) = Clipboard::current() {
                 clipboard.set_paused(!clipboard.is_paused());
             }
         }
-        Request::ClipboardClear => {
+        CliRequest::ClipboardClear => {
             if let Some(clipboard) = Clipboard::current() {
                 clipboard.clear();
             }
         }
-        Request::ClipboardClearUnpinned => {
+        CliRequest::ClipboardClearUnpinned => {
             if let Some(clipboard) = Clipboard::current() {
                 clipboard.clear_unpinned();
             }
         }
-        Request::ClipboardRestart => {
+        CliRequest::ClipboardRestart => {
             if let Some(clipboard) = Clipboard::current() {
                 clipboard.restart();
             }
         }
-        Request::Notifications => crate::daemons::toggle_chime(),
-        Request::NightLight => {
+        CliRequest::Notifications => crate::daemons::toggle_chime(),
+        CliRequest::NightLight => {
             let enabled = shell.borrow_mut().toggle_night_light();
 
             match enabled {
@@ -406,7 +585,7 @@ fn perform(
                 ),
             }
         }
-        Request::Preset(name) => {
+        CliRequest::Preset(name) => {
             // "forget" is the one word that means "no preset": it clears the
             // remembered choice and lets the settings file decide again, which
             // is the only way back out of a bundle without editing a file.
@@ -433,10 +612,10 @@ fn perform(
                 );
             }
         }
-        Request::Reveal => crate::autohide::reveal_all(),
-        Request::Inhibit(reason) => toggle_inhibit(reason.as_deref()),
-        Request::IdleStatus => say(command_line, &idle_status()),
-        Request::Network(page) => {
+        CliRequest::Reveal => shell.borrow_mut().surfaces.reveal_bar(),
+        CliRequest::Inhibit(reason) => toggle_inhibit(reason.as_deref()),
+        CliRequest::IdleStatus => say(command_line, &idle_status()),
+        CliRequest::Network(page) => {
             NetworkPanel::show_current(page.as_deref().unwrap_or(""));
         }
     }
@@ -446,15 +625,16 @@ fn perform(
 
 /// Perform one row of the desktop context menu.  Every arm borrows the shell
 /// for no longer than the call it makes, so a command that reloads (and
-/// therefore rebuilds) can never run under an outstanding borrow.
+/// therefore republishes every snapshot) can never run under an outstanding
+/// borrow.
 fn perform_desktop_command(
     shell: &ShellRef,
     application: &gtk::Application,
     command: DesktopCommand,
 ) {
     match command {
-        DesktopCommand::Launcher(mode) => Launcher::show_current(Some(mode)),
-        DesktopCommand::Clipboard => Launcher::show_current(Some("clipboard")),
+        DesktopCommand::Launcher(mode) => shell.borrow_mut().surfaces.open_launcher(Some(mode)),
+        DesktopCommand::Clipboard => shell.borrow_mut().surfaces.open_launcher(Some("clipboard")),
         DesktopCommand::Notifications => crate::daemons::toggle_chime(),
         DesktopCommand::Settings => present_preferences(shell),
         DesktopCommand::About => {
@@ -469,11 +649,7 @@ fn perform_desktop_command(
 
             about::show_program(&style, &label);
         }
-        DesktopCommand::SessionMenu => {
-            if let Some(launcher) = Launcher::current() {
-                launcher.show_session_menu();
-            }
-        }
+        DesktopCommand::SessionMenu => shell.borrow_mut().surfaces.open_session_menu(),
         DesktopCommand::Lock => crate::hasp::lock(),
         DesktopCommand::Power(action) => command::spawn(action.command()),
         DesktopCommand::NightLight => {
@@ -502,9 +678,11 @@ struct Shell {
     loader: ConfigLoader,
     loaded: LoadedConfig,
     config_label: String,
-    session: Session,
-    bars: Vec<sill::surface::BarWindow>,
-    widgets: Widgets,
+    /// The bar, launcher and card programs, and the bus they speak to.
+    surfaces: Surfaces,
+    /// Whether the desktop cards are shown.  The cards themselves belong to
+    /// Bibelot; this is the shell's answer for the menu row and the toggle.
+    widgets_visible: bool,
     config_watch: Option<(gtk::gio::FileMonitor, gtk::glib::SignalHandlerId)>,
     monitor_watch: Option<(gtk::gio::ListModel, gtk::glib::SignalHandlerId)>,
     reload_source: Option<gtk::glib::SourceId>,
@@ -512,7 +690,6 @@ struct Shell {
     clipboard: Option<Clipboard>,
     daemons: Daemons,
     network: Option<NetworkPanel>,
-    launcher: Option<Launcher>,
     osd: Option<Osd>,
     desktop_menu: Option<DesktopMenu>,
     desktop: Vec<gtk::Window>,
@@ -528,6 +705,7 @@ impl Shell {
         loaded: LoadedConfig,
         config_label: String,
         hold: gtk::gio::ApplicationHoldGuard,
+        surfaces: Surfaces,
     ) -> ShellRef {
         // Every surface below paints its skin with the finish in force, so it
         // is installed before the first pane exists.
@@ -539,23 +717,19 @@ impl Shell {
         crate::hasp::watch_logind();
         start_idle(loaded.idle_lock_after);
 
-        // The clipboard starts before the first bar so its module and the
-        // launcher see the same live history from the beginning.
+        // The clipboard starts before the first surface so the launcher's
+        // history is live from its first open.
         let clipboard = Clipboard::new(loaded.clipboard.clone());
 
         clipboard.start();
         Clipboard::install(Some(clipboard.clone()));
 
-        let osd_style = loaded.bars.first().cloned().unwrap_or_default();
-        let network = NetworkPanel::new(application, &osd_style);
-        let launcher_skin = launcher_style(&osd_style, loaded.launcher);
-        let launcher_host = Rc::new(FlitLauncherHost::new(Some(clipboard.clone())));
-        let launcher = Launcher::new(application, &launcher_skin, launcher_host);
-        let osd = Osd::new(application, &osd_style);
-        let daemons = Daemons::start(&loaded, &osd_style);
+        let shell_style = loaded.bars.first().cloned().unwrap_or_default();
+        let network = NetworkPanel::new(application, &shell_style);
+        let osd = Osd::new(application, &shell_style);
+        let daemons = Daemons::start(&loaded, &shell_style);
 
         NetworkPanel::install(Some(network.clone()));
-        Launcher::install(Some(launcher.clone()));
         Osd::install(Some(osd.clone()));
 
         let shell = Rc::new(RefCell::new(Self {
@@ -563,9 +737,8 @@ impl Shell {
             loader,
             loaded,
             config_label,
-            session: Session::detect(),
-            bars: Vec::new(),
-            widgets: Widgets::new(),
+            surfaces,
+            widgets_visible: true,
             config_watch: None,
             monitor_watch: None,
             reload_source: None,
@@ -573,7 +746,6 @@ impl Shell {
             clipboard: Some(clipboard),
             daemons,
             network: Some(network),
-            launcher: Some(launcher),
             osd: Some(osd),
             desktop_menu: None,
             desktop: Vec::new(),
@@ -605,8 +777,8 @@ impl Shell {
                         .as_ref()
                         .map(|idle| idle.is_inhibited())
                         .unwrap_or(false),
-                    widgets_visible: shell.widgets.visible(),
-                    widget_count: shell.widgets.count(),
+                    widgets_visible: shell.widgets_visible,
+                    widget_count: shell.loaded.widgets.len(),
                 }
             });
             let command_shell = Rc::downgrade(&shell);
@@ -629,27 +801,8 @@ impl Shell {
             shell.borrow_mut().desktop_menu = Some(menu);
         }
 
-        {
-            let weak = Rc::downgrade(&shell);
-
-            SHELF_SAVE.with(|slot| {
-                let saver: ShelfSaver = Rc::new(move |expanded: bool| {
-                    let Some(shell) = weak.upgrade() else {
-                        return;
-                    };
-                    let mut state = shell.borrow_mut();
-
-                    if let Err(error) = state
-                        .loader
-                        .save_preference("bar-overflow-expanded?", &PreferenceValue::Bool(expanded))
-                    {
-                        eprintln!("whelk: could not remember the shelf: {error}");
-                    }
-                });
-
-                *slot.borrow_mut() = Some(saver);
-            });
-        }
+        // The bus answers from the main loop, and this is the shell it reaches.
+        SHELL.with(|slot| *slot.borrow_mut() = Some(Rc::clone(&shell)));
 
         watch_config(&shell);
         watch_monitors(&shell);
@@ -657,71 +810,21 @@ impl Shell {
         shell
     }
 
-    /// Destroy every current bar and build the set the current monitor model
-    /// and loaded configuration select.  This is the only rebuild path: a
-    /// monitor change and a settings save both land here.
+    /// Publish the snapshots the surfaces read and rebuild the shell's own
+    /// desktop surfaces.  This is the only rebuild path: a monitor change and a
+    /// settings save both land here.
     fn rebuild(&mut self) {
-        let Some(application) = self.application.upgrade() else {
-            self.bars.clear();
+        let (monitors, _connectors) = monitor_snapshot();
 
+        self.surfaces.publish(&self.loaded, &self.config_label);
+
+        let Some(application) = self.application.upgrade() else {
             return;
         };
-
-        self.bars.clear();
-
-        let (monitors, connectors) = monitor_snapshot();
-        let placements = plan_bars(&self.loaded.bars, &connectors);
-        let widget_ids = style::unique_widget_ids(&self.loaded.bars);
-        let mut built = 0;
-
-        for placement in placements {
-            let Some(bar_settings) = self.loaded.bars.get(placement.bar_index) else {
-                continue;
-            };
-            let monitor = placement_monitor(&placement, &monitors);
-            let widget_id = widget_ids
-                .get(placement.bar_index)
-                .map(String::as_str)
-                .unwrap_or("whelk-main");
-
-            let host = Rc::new(SillBarHost {
-                bar: bar_settings.clone(),
-                session: self.session,
-                shell_menu: Rc::new(self.loaded.menu.clone()),
-                menu_sources: Rc::clone(&self.loaded.menu_sources),
-            });
-
-            self.bars.push(sill::surface::build(
-                &application,
-                bar_settings,
-                monitor,
-                widget_id,
-                &self.config_label,
-                host,
-            ));
-            built += 1;
-        }
-
-        if built == 0 {
-            eprintln!("whelk: no bar matches the current monitor model; waiting for an output");
-        }
 
         // The desktop's input half: one transparent surface per output, so a
         // right click on an empty desktop can offer the shell menu.
         self.desktop = crate::desktop::present(&application, &monitors);
-
-        // The cards are placed around the bars, so they are rebuilt with them:
-        // a settings save and a hotplug both land here, and the style they
-        // read is the first bar's, exactly as the C shell passes it.
-        let style = self.loaded.bars.first().cloned().unwrap_or_default();
-
-        self.widgets.build(
-            &application,
-            &self.loaded.widgets,
-            &card_skin(&style),
-            &self.loaded.widget_theme,
-            self.loader.path(),
-        );
     }
 
     /// The values the settings window draws: the first bar's material and
@@ -755,10 +858,6 @@ impl Shell {
                     clipboard.apply_settings(&self.loaded.clipboard);
                 }
 
-                if let Some(launcher) = self.launcher.as_ref() {
-                    launcher.set_style(&launcher_style(&style, self.loaded.launcher));
-                }
-
                 if let Some(osd) = self.osd.as_ref() {
                     osd.set_style(&style);
                 }
@@ -771,7 +870,9 @@ impl Shell {
                 self.daemons.update(&self.loaded, &style);
             }
             Err(error) => {
-                eprintln!("whelk: configuration reload failed: {error}; keeping the previous bars");
+                eprintln!(
+                    "whelk: configuration reload failed: {error}; keeping the previous settings"
+                );
             }
         }
     }
@@ -796,8 +897,8 @@ impl Shell {
     /// Switch the shell to a preset by name, or forget the remembered choice
     /// when NAME is `None`.
     ///
-    /// The preset is applied by the loader, so the switch is a reload: the bars,
-    /// the widgets and the menu it brings arrive through the same path a
+    /// The preset is applied by the loader, so the switch is a reload: the bar,
+    /// the cards and the launcher it brings arrive through the same path a
     /// settings edit takes, and nothing has to know two ways to build a shell.
     fn switch_preset(&mut self, name: Option<&str>) -> bool {
         match self.loader.choose_preset(name) {
@@ -815,22 +916,27 @@ impl Shell {
         }
     }
 
-    /// Show or hide every desktop card without rebuilding the set.
+    /// Show or hide every desktop card.  The cards keep running: Bibelot owns
+    /// them, and hiding a card does not stop its timer.
     fn toggle_widgets(&mut self) {
-        let visible = !self.widgets.visible();
+        self.widgets_visible = !self.widgets_visible;
 
-        self.widgets.set_visible(visible);
+        if self.widgets_visible {
+            self.surfaces.show_widgets();
+        } else {
+            self.surfaces.hide_widgets();
+        }
     }
 
     fn teardown(&mut self) {
         Osd::install(None);
-        Launcher::install(None);
         NetworkPanel::install(None);
         Clipboard::install(None);
 
         self.daemons.stop();
+        self.surfaces.quit();
 
-        SHELF_SAVE.with(|slot| *slot.borrow_mut() = None);
+        SHELL.with(|slot| *slot.borrow_mut() = None);
 
         self.preferences.take();
 
@@ -841,7 +947,6 @@ impl Shell {
             window.set_visible(false);
             window.destroy();
         }
-        self.launcher.take();
         self.network.take();
         self.osd.take();
 
@@ -857,14 +962,8 @@ impl Shell {
             model.disconnect(handler);
         }
 
-        // BarWindow's Drop removes its fallback clock source and CSS provider,
-        // then destroys the window.  Destroying the window shuts down every
-        // ModuleHost beneath it, cancelling timers and commands.
-        self.bars.clear();
-        self.widgets.clear();
-
         // The history flushes synchronously when the service's last reference
-        // goes away, after the bar and launcher listeners are gone.
+        // goes away.
         if let Some(clipboard) = self.clipboard.take() {
             clipboard.shutdown();
         }
@@ -875,42 +974,6 @@ impl Drop for Shell {
     fn drop(&mut self) {
         self.teardown();
     }
-}
-
-struct SillBarHost {
-    bar: BarSettings,
-    session: Session,
-    shell_menu: Rc<Vec<MenuEntry>>,
-    menu_sources: Rc<MenuSources>,
-}
-
-impl sill::surface::BarHost for SillBarHost {
-    fn module(&self, spec: &ModuleSpec) -> Option<gtk::Box> {
-        let mut context = ModuleContext::from_bar(&self.bar, self.session);
-
-        context.shell_menu = Rc::clone(&self.shell_menu);
-        context.menu_sources = Rc::clone(&self.menu_sources);
-        barfactory::build(spec, &context)
-    }
-
-    fn css(&self, bar: &BarSettings, widget_id: &str) -> String {
-        style::css(widget_id, bar, "sill", bar.css.as_deref())
-    }
-
-    fn save_overflow(&self, expanded: bool) {
-        save_shelf_state(expanded);
-    }
-}
-
-fn placement_monitor<'a>(
-    placement: &BarPlacement,
-    monitors: &'a [gtk::gdk::Monitor],
-) -> Option<&'a gtk::gdk::Monitor> {
-    if placement.monitor == DEFAULT_MONITOR {
-        return None;
-    }
-
-    monitors.get(placement.monitor as usize)
 }
 
 fn monitor_snapshot() -> (Vec<gtk::gdk::Monitor>, Vec<String>) {
@@ -1058,9 +1121,9 @@ fn watch_config(shell: &ShellRef) {
     let handler = monitor.connect_changed(move |_, file, _, _| {
         // The watch is on the directory, so an unrelated write -- a rotated log,
         // an editor's lock file -- would otherwise re-evaluate the settings and
-        // rebuild every bar.  A `.scm` in this directory is configuration, and a
-        // render that renames a temporary file over the settings file is seen as
-        // the settings file itself.
+        // republish every snapshot.  A `.scm` in this directory is
+        // configuration, and a render that renames a temporary file over the
+        // settings file is seen as the settings file itself.
         if let Some(changed) = file.path()
             && changed != watched
             && !changed
@@ -1125,9 +1188,9 @@ fn schedule_monitor_rebuild(shell: &ShellRef) {
     state.monitor_rebuild_pending = true;
     let weak = Rc::downgrade(shell);
 
-    // Rebuilding while the monitor model is still emitting is reentrancy-prone:
-    // a bar being destroyed queries the same model.  The idle runs after the
-    // model has settled, just like the C shell's monitor idle.
+    // Rebuilding while the monitor model is still emitting is reentrancy-prone.
+    // The idle runs after the model has settled, just like the C shell's
+    // monitor idle.
     gtk::glib::idle_add_local_once(move || {
         if let Some(shell) = weak.upgrade() {
             let mut state = shell.borrow_mut();
@@ -1186,34 +1249,8 @@ fn idle() -> Option<Idle> {
     IDLE.with(|slot| slot.borrow().clone())
 }
 
+/// Whether the compositor offers `wlr-layer-shell`.  The shell's own panels and
+/// the surfaces all need it; a session without it is reported by `--status`.
 pub(crate) fn layer_shell_available() -> bool {
-    sill::surface::layer_shell_available()
-}
-
-fn card_skin(style: &BarSettings) -> bibelot::Skin {
-    let frost = crate::frost::current();
-
-    bibelot::Skin {
-        foreground: style.foreground.clone(),
-        background: style.background.clone(),
-        accent: style.accent.clone(),
-        border_color: style.border_color.clone(),
-        radius: style.radius,
-        opacity: style.opacity,
-        blur: style.blur,
-        shine: style.shine,
-        reflection: style.reflection,
-        flare: style.flare,
-        font: style.font.clone(),
-        font_size: style.font_size.clone(),
-        frost: bibelot::frost::Frost {
-            enabled: frost.enabled,
-            tint: frost.tint.clone(),
-            opacity: frost.opacity,
-            warmth: frost.warmth,
-            grain: frost.grain,
-            highlight: frost.highlight,
-            shadow: frost.shadow,
-        },
-    }
+    gtk4_layer_shell::is_supported()
 }

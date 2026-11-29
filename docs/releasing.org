@@ -46,6 +46,24 @@ stable before committing:
   scripts/release.sh publish           # tag, push, tarball, GitHub release
 #+end_src
 
+* The surface programs are released first
+
+Since 0.59.0 the bar (Sill), the launcher (Flit) and the cards (Bibelot) are
+separate programs, and a whelk release expects versions of them that speak the
+contract in [[file:ipc.org][the control bus]].  Tag them in this order and pin the
+channel before tagging whelk:
+
+1. =sill=, =flit= and =bibelot=: bump the crate version, add their NEWS entry,
+   run their own =check=, tag and publish.
+2. =guix-jointhefreeworld=: update the three package versions and their =sha256=
+   for the new tags, and the =whelk= package's version and hash.
+3. =whelk=: update =channels.scm= to the channel commit from step 2, then tag.
+
+A whelk release that points at a channel without the matching surface versions
+still starts: a missing program is reported and every shell-owned pane works.
+It is not a release anyone should install, though, because the bar is the one
+surface a desktop expects.
+
 =publish= is intentionally separate from =verify=.  It pushes the current branch
 and the new tag, creates the release and uploads the tarball; that is an explicit
 release action, not a side effect of running the tests.

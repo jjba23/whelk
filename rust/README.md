@@ -386,17 +386,13 @@ binary, with the same configuration language, data files and application id.
   keeps the previous widget.  A module configured without `#:update` says so in
   the bar instead of polling.
 The desktop widgets — their catalogue, readings, placement state and the GTK4
-cards — live in the separate **bibelot** project.  A release carries a pinned
-source snapshot at `rust/vendor/bibelot`, so the host needs no sibling
-checkout.  Whelk keeps
-the `(whelk state)` record language and `Guile::load_widgets`, maps the first
-bar's palette and frost into `bibelot::Skin`, and hands the cards to
-`bibelot::Widgets` from `src/ui.rs`.  Their tests and internals are documented
-in that project.  An installed shell needs bibelot's `(bibelot theme)` module
-under `share/guile/site/3.0/bibelot`; without it the cards use the built-in
-theme.  A user override is read from `$XDG_CONFIG_HOME/bibelot/theme.scm`, or
-from the path in `BIBELOT_THEME`.  `cargo xtask install` and the Nix
-expression install both whelk's and bibelot's Scheme modules.
+cards — live in the separate **bibelot** project, which is now a *program*.
+Whelk keeps the `(whelk state)` record language and `Guile::load_widgets`,
+writes the cards, the first bar's palette and the frost into
+`$XDG_RUNTIME_DIR/whelk/widgets.json`, and starts `bibelot --bus ... --settings
+...` from `src/surfaces.rs`.  Bibelot reads its own `(bibelot theme)` module and
+the user override at `$XDG_CONFIG_HOME/bibelot/theme.scm`; the shell does not
+load them.  Nothing of bibelot is compiled into whelk and no copy is vendored.
 
 - `src/ui.rs` — a GTK4 top bar per selected monitor, whose edge, layer, margins,
   thickness, clock format and generated skin come from its Scheme bar. Every
@@ -665,11 +661,12 @@ On Wayland it uses `zwlr_layer_shell_v1`'s background layer; on Broadway or X11
 it falls back to an ordinary window for development and smoke tests.
 
 A build that is not installed finds its modules through `WHELK_SCHEME_DIR`: set
-it to the checkout's `scheme/` directory, and set `BIBELOT_SCHEME_DIR` to
-`rust/vendor/bibelot/scheme` for a release build. Installed builds resolve
+it to the checkout's `scheme/` directory. Installed builds resolve
 `PREFIX/share/guile/site/3.0` beside the binary and `/usr/share/guile/site/3.0`;
-the working directory is deliberately not searched. If another `whelk` is
-already running, use `dbus-run-session -- cargo run` for an isolated smoke test.
+the working directory is deliberately not searched. The surface programs are
+separate builds: point `SILL_BIN`, `FLIT_BIN` and `BIBELOT_BIN` at them, or put
+them beside `target/debug/whelk`. If another `whelk` is already running, use
+`dbus-run-session -- cargo run` for an isolated smoke test.
 
 ## One running shell
 

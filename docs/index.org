@@ -32,6 +32,7 @@ flowchart TD
     USAGE --> IDLE["idle.org<br/>idle timer and inhibitors"]
 
     MODULES --> ARCH["architecture.org<br/>the source tree and its boundaries"]
+    ARCH --> IPC["ipc.org<br/>the control bus and the snapshots"]
     ARCH --> LIFE["lifecycle.org<br/>startup, reload, refresh, lock, shutdown"]
 
     ARCH --> DEV["development.org<br/>maak, tests, CI"]
@@ -52,8 +53,9 @@ flowchart TD
 | [[file:../VISION.md][Vision]]                     | where whelk is going, the engineering principles and what it refuses to be |
 | [[file:getting-started.org][Getting started]]            | install, first bar, what is on screen, the command line that talks to it |
 | [[file:installation.org][Installation]]               | what must exist before whelk starts, what the binary links, four install routes |
+| [[file:ipc.org][The control bus]]              | the socket, its frames, the snapshots, and what each surface program must do |
 | [[file:configuration.org][Configuration]]              | =settings.scm=, a bar from scratch, the bar keys, GUI overrides, presets, the REPL |
-| [[file:modules.org][Modules]]                    | the module kinds, the options they share, a worked example                |
+| [[file:modules.org][Modules]]                    | the module kinds Sill draws, the options they share, a worked example     |
 | [[file:widgets.org][Desktop widgets]]            | the Golden Gate cards, placement, dragging, the state file, the desktop menu |
 | [[file:themes.org][Themes]]                     | the twelve palettes and what each one sets                               |
 | [[file:materials.org][Materials]]                 | frosted glass, the =#:frost= keys, and the layer rules niri, Hyprland and SwayFX need |

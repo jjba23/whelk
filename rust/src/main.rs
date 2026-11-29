@@ -221,12 +221,6 @@ fn scheme_paths() -> Vec<PathBuf> {
 
     let mut paths = Vec::new();
 
-    // The widget project owns `(bibelot theme)`; its installed tree shares the
-    // Guile site directory, and its development tree is found through
-    // BIBELOT_SCHEME_DIR or the debug-build manifest directory.  A release
-    // tarball carries a pinned copy under rust/vendor/bibelot.
-    candidates.extend(bibelot::theme::scheme_paths());
-
     for candidate in candidates {
         let directory = std::fs::canonicalize(&candidate).unwrap_or(candidate);
 

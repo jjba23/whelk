@@ -16,7 +16,7 @@
         (name 'jointhefreeworld)
         (url "https://github.com/jjba23/guix-jointhefreeworld")
         (branch "trunk")
-        (commit "59d58acbd759cb7952dcbfade1045d5318c24344")
+        (commit "80a2b07569d88576514728106af11a10b5844816")
         (introduction
          (make-channel-introduction
           "b0ac3f05075d7959860fc9e1db5871acddea3986"

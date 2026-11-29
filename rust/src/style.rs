@@ -90,7 +90,15 @@ pub fn solid(color: Option<&str>) -> Option<String> {
 /// stand twice that apart.  At the default spacing of 6 a module is inset 3px
 /// and two neighbouring ones are 12px from text to text -- the proportion the
 /// menu bar uses.
-pub use sill::style::{module_inner_spacing, module_padding};
+/// The space kept around a module, derived from the bar's spacing.
+pub fn module_padding(spacing: i32) -> i32 {
+    (spacing / 2).clamp(2, 12)
+}
+
+/// The gap between an icon and its label inside one module.
+pub fn module_inner_spacing(spacing: i32) -> i32 {
+    (spacing * 2 / 3).max(2)
+}
 
 /// Generate one bar's skin, scoped to `widget_id`.
 pub fn css(

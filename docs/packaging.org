@@ -8,20 +8,23 @@ Packaging lives under =packaging/=: =debian/= (debhelper), =arch/= (=PKGBUILD=),
 =opensuse/= (spec file, rpmlint filters and the OBS =_service=) and =void/
 (=xbps-src= template, for a distribution without systemd -- see
 [[file:portability.org][Portability]]).
-The desktop widgets are the separate =bibelot= project.  WheLK carries a
-pinned source snapshot at =rust/vendor/bibelot= and builds it as a path
-dependency, so a release tarball has no sibling checkout and builds offline.
-An installed shell needs both Scheme modules, =whelk= and =bibelot=, under
-=share/guile/site/3.0=; =cargo xtask install= and the Nix expression install
-both.  Without =bibelot= the cards fall back to the built-in default theme and
-the shell still starts.
+The bar, the launcher and the desktop cards are the separate =sill=,
+=flit= and =bibelot= projects.  Each is a *program*, not a library: WheLK links
+none of them and vendors no copy of them.  A whelk package installs the shell
+and its Scheme modules; the three surfaces are separate packages with their own
+binaries, and WheLK finds them through =SILL_BIN=, =FLIT_BIN= and =BIBELOT_BIN=,
+beside its own executable, or on =PATH=.
 
-The bar and the launcher are the separate =sill= and =flit=
-projects.  Both are libraries, not programs: WheLK carries pinned snapshots at
-=rust/vendor/sill= and =rust/vendor/flit=.  The bar's built-in
-host covers its own modules; WheLK supplies the remaining shell modules and
-uses its own stylesheet.  They install no files of their own in a whelk package; the
-shell binary is the only artifact, and the two crates compile into it.
+A distribution may package them as recommended dependencies, or not package
+them at all.  A shell without a surface still starts: it logs the program it
+could not find, and every shell-owned pane -- the settings window, the network
+panel, the HUD, the clipboard, the lock trigger -- works.  The bar is the one
+surface a desktop is expected to install.
+
+The contract between the shell and the three programs is
+[[file:ipc.org][the control bus]]: a snapshot file per program in the runtime
+directory, and one JSON object per line over a Unix domain socket.  There is no
+compile-time dependency in either direction.
 
 =hasp=, the separate lock-screen project, is an optional *program*, not a
 build dependency.  WheLK starts =hasp --lock=, =hasp --watch= and
@@ -81,10 +84,12 @@ release script keeps in agreement (see [[file:releasing.org][Releasing]]).
   them under the same prefix as the binary.
 - WheLK does not link or load =libpam=.  Do not add a PAM build dependency to
   the whelk package; PAM belongs to the separate hasp package.
-- =sill= and =flit= are vendored path dependencies.  Do not
-  add them as runtime programs, and do not expect a separate binary or Scheme
-  module for either one.  The bar's source snapshot includes its Wayland
-  protocol XML and test fixture; both are compile-time inputs.
+- =sill=, =flit= and =bibelot= are runtime programs, not build inputs.  Do not
+  add them to =[dependencies]= and do not vendor their source into a whelk
+  package.  Each ships its own package, its own Scheme modules where it has
+  them, and its own version.  A whelk package may list them as recommended
+  dependencies; listing them as build dependencies would compile them twice and
+  give the shell a surface it cannot update independently.
 - =hasp= is a runtime recommendation, not a build requirement.  A package that
   installs it gets working lock actions and logind triggers; one that does not
   still installs a shell that starts and reports the missing program.

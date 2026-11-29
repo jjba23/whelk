@@ -68,6 +68,57 @@ pub(crate) fn process_id() -> libc::pid_t {
     unsafe { libc::getpid() }
 }
 
+/// The real uid of the user this process runs as.
+///
+/// A shell started from a session manager runs as the session's user, so this is
+/// the uid the bus compares a connecting peer against.
+pub(crate) fn user_id() -> u32 {
+    // SAFETY: `getuid` has no arguments and cannot fail.
+    unsafe { libc::getuid() }
+}
+
+/// The uid of the process on the other end of `stream`.
+///
+/// On Linux the kernel reports it through `SO_PEERCRED`; the credentials are
+/// those captured when the connection was made, so a peer cannot change them
+/// afterwards.  `None` means the kernel would not answer, which the bus treats
+/// as a refusal rather than as a permission.
+#[cfg(target_os = "linux")]
+pub(crate) fn peer_uid(stream: &std::os::unix::net::UnixStream) -> Option<u32> {
+    use std::os::fd::AsRawFd;
+
+    // SAFETY: `SO_PEERCRED` fills a `struct ucred` of exactly this size.  The
+    // length is initialized to the size of the value the kernel writes, and the
+    // descriptor stays open for the duration of the call.
+    unsafe {
+        let mut credentials: libc::ucred = std::mem::zeroed();
+        let mut length = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+        let status = libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            &mut credentials as *mut libc::ucred as *mut libc::c_void,
+            &mut length,
+        );
+
+        if status != 0 || length as usize != std::mem::size_of::<libc::ucred>() {
+            return None;
+        }
+
+        Some(credentials.uid)
+    }
+}
+
+/// The uid of the process on the other end of `stream`.
+///
+/// A platform without `SO_PEERCRED` cannot prove who connected, so the answer
+/// is `None` and the bus refuses the connection: the socket's directory mode is
+/// the only remaining guarantee, and guessing is worse than a clear failure.
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn peer_uid(_stream: &std::os::unix::net::UnixStream) -> Option<u32> {
+    None
+}
+
 /// Ask Linux to terminate `command` when this process exits.
 ///
 /// The watcher is a child, but the lock screens it starts are not: a shell

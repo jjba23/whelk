@@ -9,7 +9,7 @@ same kind of object, built by the same code, in the same language.
 This document is not a changelog and it is not a promise list. It is the
 direction the code is already leaning in, written down so that a contributor can
 tell which pull request is on the path and which one is a detour. This revision
-is current at whelk 0.55.0 (November 2026).
+is current at whelk 0.59.0 (November 2026).
 
 ## Where whelk is today
 
@@ -34,19 +34,21 @@ bar and an XP-shaped taskbar included; twelve themes; and a supervisor that
 restarts a crashed UI.
 
 The implementation is Rust 2024 from the command line to the last panel. The C
-shell and the Meson tree are gone, the crate graph is vendored under
-`rust/vendor` for offline Guix and Nix builds, and the 0.39 line removed the
-remaining avoidable panics from configuration, PAM, menus and page construction.
+shell and the Meson tree are gone, nothing is vendored, and the 0.39 line removed
+the remaining avoidable panics from configuration, PAM, menus and page
+construction.
 A release is not only a set of features; it is also a smaller surface for the
 next contributor to audit.
 
-The 0.55 line pulled the two largest surfaces out into their own projects.  The
-bar (`sill`) owns its layer surfaces, placement, priority fold, auto-hide,
-keyboard path and module lifecycle; it asks its host for one widget per module
-and a stylesheet.  The launcher (`flit`) owns its card, modes, data,
-ranking and key map; it asks its host for clipboard history, focused menus, a
-stylesheet and the shell actions.  Both are libraries with no dependency on
-WheLK, and WheLK vendors pinned snapshots so a release still builds offline.
+The 0.55 line pulled the two largest surfaces out into their own projects, and
+0.59 finished the separation: they are processes, not libraries.  The bar
+(`sill`) owns its layer surfaces, placement, priority fold, auto-hide, keyboard
+path, module lifecycle, global menu and window tracking.  The launcher (`flit`)
+owns its card, modes, data, ranking and key map.  The desktop cards (`bibelot`)
+own their catalogue, readings, placement and theme.  WheLK links none of them,
+vendors no copy of them, and gives each one a settings snapshot and a control
+socket instead.  A surface can be updated, packaged or run on its own; a shell
+without one still starts and says which program it could not find.
 
 The load-bearing shapes are:
 
@@ -289,7 +291,8 @@ The milestones that mattered:
   one timer for logind's idle lock and do-not-disturb.
 - **0.30-0.38** moved the whole implementation to Rust, retired the C shell and
   Meson tree, added the Golden Gate desktop widgets with drag and per-monitor
-  placement, and made the crate graph vendored so Guix and Nix build offline.
+  placement, and then cut the compile-time ties: the surfaces are programs now,
+  and the crate graph is pinned by `Cargo.lock` alone.
 - **0.39.1-0.40.0** made the POSIX calls one audited module, turned the
   supervisor restart policy into a pure decision, replaced optional Wi-Fi page
   fields and their `expect`s with concrete types, passed static Guile names as

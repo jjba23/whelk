@@ -9,6 +9,122 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.60.0 (2026-11-29)
+
+*** Changed
+
+- *The surfaces configure themselves.*  Sill, Flit and Bibelot each read their
+  own Scheme file with libguile now (=~/.config/sill/settings.scm=,
+  =~/.config/flit/settings.scm=, =~/.config/bibelot/settings.scm=, and hasp
+  likewise).  A desktop no longer needs WheLK to have a bar, a launcher, cards
+  or a lock screen: each program is started by the session, reads its own
+  configuration, and asks the shell only for the services it does not own
+  (clipboard history, the focused menu, a shell action) — and runs without
+  them.
+- WheLK remains an *optional* composer: started as before, it evaluates its
+  own settings, writes the snapshots it always wrote and starts the programs
+  with =--settings=.  A snapshot wins over a program's own file, because the
+  shell evaluated the same file and applied the user's GUI overrides to it.
+  Started without WheLK, each program uses its own file.
+- The =--status= report and the settings window still describe WheLK's own
+  configuration.  They are the next things to leave: the clipboard service, the
+  network panel and the preferences window are the remaining WheLK-only
+  surfaces, and each is a candidate for its own program.
+
+*** Verified
+
+- The WheLK workspace suite, =fmt= and =clippy= are unchanged and green.
+- Each surface project's own suite: Sill 20 test binaries, Flit 9, Bibelot 6,
+  Hasp 6, each with a new =config= test that reads a Scheme file without a
+  display.
+
+** v0.59.0 (2026-11-29)
+
+*** Added
+
+- *A control bus between the shell and its surfaces.*  WheLK listens on a Unix
+  domain socket in the session's runtime directory
+  (=$XDG_RUNTIME_DIR/whelk/bus.sock=, or =$WHELK_RUNTIME_DIR=) and speaks one
+  JSON object per line: requests with an =id= and a =method=, replies with a
+  =result= or an =error=, and events pushed to the programs that connected.
+  The socket lives in a 0700 directory, is mode 0600, and every connection's
+  peer uid is checked with =SO_PEERCRED=.  The protocol, the snapshots and what
+  each program must do are in [[file:docs/ipc.org][=docs/ipc.org=]].
+- *Settings snapshots for the surfaces.*  Every load and reload writes
+  =bar.json=, =widgets.json= and =launcher.json= into the runtime directory,
+  atomically, with a version and a generation, and then announces the new
+  generation on the bus.  A program that missed the event finds the file it
+  needs when it restarts.
+- *The three surfaces are separate programs.*  WheLK starts Sill, Flit and
+  Bibelot with =--bus SOCKET --settings FILE=, finds them through =SILL_BIN=,
+  =FLIT_BIN= and =BIBELOT_BIN=, a sibling of the shell binary, or =PATH=, and
+  gives them =PR_SET_PDEATHSIG= so no layer surface outlives the shell.  A
+  program that is not installed is reported once and the shell keeps running.
+- *=whelk --status= would previously say why a bar module was blank; it still
+  explains what each of the twenty-four kinds needs from the machine, because
+  that is a fact about the session, the programs on =PATH= and the system bus.
+
+*** Changed
+
+- *The bar, the launcher and the desktop cards are no longer linked.*  The
+  =sill=, =flit= and =bibelot= path dependencies are gone, and with them the
+  thirty-four =pub use= modules that re-exported them.  WheLK keeps its own copy
+  of the bar, card and launcher *configuration* types (what the settings
+  language produces) and serialises them; the engines themselves live in their
+  own projects and their own releases.
+- =whelk --launcher=, =--menu=, =--session-menu=, =--clipboard= and the desktop
+  menu now ask the launcher over the bus instead of showing an in-process
+  overlay.  A command with no recipient starts the program that handles it.
+- The bar's overflow shelf is remembered by the bar sending =preference.set=;
+  the settings window and the bar write the same override.
+- =cargo xtask install= no longer stages bibelot's =(bibelot theme)= module,
+  and =maak run= no longer sets =BIBELOT_SCHEME_DIR=.  Bibelot reads its own
+  theme module, in its own process.
+
+*** Removed
+
+- *=rust/vendor= is gone*, all 101 MiB of it, together with the
+  =[source.crates-io]= replacement in =.cargo/config.toml=.  =Cargo.lock= is the
+  pin; a first build fetches from the registry, and =--offline= works from the
+  local cache afterwards.  Guix and Nix read the lockfile, as they already did.
+- The in-process bar host, launcher host, desktop-card host, module factory,
+  tray host, module diagnostics and their twenty-four =*bar.rs= modules, which
+  now belong to Sill.  The shell's own surfaces -- network panel, HUD, desktop
+  menu, settings window, about, clipboard -- are unchanged.
+
+*** Staged, and named here so it is not a surprise
+
+- *Fifteen WheLK-only bar kinds moved to Sill with this release*: audio,
+  backlight, battery, bluetooth, cpu, custom, inhibit, keyboard, language,
+  media-controls, memory, mpris, power-profile, tray and wifi.  The bar keeps
+  its own clock, workspaces, tasks, window, menu and start, as it already had.
+- Not yet in Sill: =character= (it writes into WheLK's clipboard service),
+  =clipboard= (the history and its picker are the shell's) and =scheme= (a
+  Guile-defined widget).  A configuration that asks for one of them is still
+  valid, and the bar logs the kind it does not draw.
+- =menu.snapshot= answers empty: the focused application's menu producer chain
+  moved to Sill with the bar, and Flit cannot ask Sill for it yet.  The
+  launcher's menu mode shows its named empty state.
+- Clipboard rows carry text only; thumbnails are not on the bus yet.  The next
+  contract revision carries a =memfd= rather than a copied PNG.
+- Bibelot keys saved drag positions on the settings file WheLK evaluated, so a
+  card placed by 0.58 keeps its place after the split.
+
+*** Verified
+
+- The full WheLK workspace suite: 243 tests, including the new bus tests (a
+  real socket, a malformed frame, an oversized frame, a stale socket, a second
+  shell refused) and the snapshot tests (three documents, one generation, the
+  =hello= answer, the =config-changed= event, a quit that unlinks the socket).
+- =cargo fmt --all --check= and =cargo clippy --workspace --all-targets --
+  -D warnings=.
+- Sill 211 tests, Flit 75, Bibelot 94 -- each project's own suite, including the
+  ported module tests moved out of WheLK -- and a live run of each program
+  against a stand-in shell: handshake, snapshot decode, =config-changed=,
+  =quit=, a missing snapshot, a shell restart and =SIGTERM=.
+- Not verified: a full desktop session with all three programs on screen at
+  once, and a package build through Guix or Nix.
+
 ** v0.58.0 (2026-11-28)
 
 *** Changed

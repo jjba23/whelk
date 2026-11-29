@@ -26,9 +26,10 @@ that turns an alist into a typed struct.
 #+end_src
 
 =maak run= starts the shell inside the same pinned environment and sets
-=WHELK_SCHEME_DIR=./scheme= and
-=BIBELOT_SCHEME_DIR=./rust/vendor/bibelot/scheme=, because a packaged whelk
-deliberately does not search the current directory for Scheme modules.  =maak test= runs the three
+=WHELK_SCHEME_DIR=./scheme=, because a packaged whelk deliberately does not
+search the current directory for Scheme modules.  The bar, the launcher and the
+cards are separate programs: point =SILL_BIN=, =FLIT_BIN= and =BIBELOT_BIN= at
+their development builds to see them beside a shell started this way.  =maak test= runs the three
 commands above there through =scripts/guix-test.sh=, and =maak clippy= is the
 lint-only half.  A direct Cargo build is fine when the host
 already has Rust 1.92 or newer, GTK 4.18 or newer, =gtk4-layer-shell=, Guile
@@ -91,7 +92,7 @@ that can answer its question.
 | Widget-backed models | =bar.rs=, =barmodules.rs=, =menusearch.rs=, =networkpanel.rs= | readings, menu trees and panel data without a compositor |
 | Shell + Guile | =config.rs=, =scheme.rs= and the custom-harness test in =tests/guile.rs= | the real Scheme modules, one Guile handle and repeated loads |
 
-The full suite is 406 tests; =tests/guile.rs= runs its own harness outside
+The full suite is 243 tests; =tests/guile.rs= runs its own harness outside
 libtest and is not part of that number.  Most of it is ordinary Cargo:
 
 #+begin_src sh
@@ -100,10 +101,11 @@ libtest and is not part of that number.  Most of it is ordinary Cargo:
   cargo test --workspace --locked --offline pure_module_name
 #+end_src
 
-=--offline= works because =rust/vendor= contains the crate graph -- including
-the pinned =bibelot=, =sill= and =flit= source snapshots -- and
-=.cargo/config.toml= points Cargo at it.  Use the flag in this checkout rather
-than reaching for a network fetch.
+Nothing is vendored: =Cargo.lock= pins the crate graph and Cargo fetches it from
+the registry the first time.  Once a build has run, =--offline= works from the
+local Cargo cache, which is what an air-gapped release check uses.  The surface
+projects are separate checkouts with their own lockfiles; build them with the
+same flags in their own directories.
 
 The tests that need a private session bus say so in their own file: the
 notification round trip and the AT-SPI menu test run under =dbus-run-session=.

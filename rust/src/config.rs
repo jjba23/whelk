@@ -11,18 +11,15 @@
 //! created while the shell was running.
 
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 
 use crate::bar::BarSettings;
 use crate::frost::Frost;
 use crate::guile::Guile;
-use crate::menuapps::MenuSources;
+use crate::launchercfg::LauncherSettings;
 use crate::preferences::PreferenceValue;
 use crate::settings::{ClipboardSettings, WallpaperSettings};
-use crate::shortcutmaps::ShortcutMaps;
 use crate::startmenu::MenuEntry;
-use bibelot::WidgetConfig;
-use flit::style::LauncherSettings;
+use crate::widgets::WidgetConfig;
 
 #[derive(Debug, Clone)]
 pub struct LoadedConfig {
@@ -34,13 +31,8 @@ pub struct LoadedConfig {
     /// The frosted-glass finish every surface is painted with.
     pub frost: Frost,
     pub menu: Vec<MenuEntry>,
-    /// The curated dictionary and Orbit corpus, loaded once per configuration.
-    /// Every bar shares the same immutable copy.
-    pub menu_sources: Rc<MenuSources>,
     /// The desktop widgets the settings file asks for, in placement order.
     pub widgets: Vec<WidgetConfig>,
-    /// The cards' structural theme, read from `(bibelot theme)`.
-    pub widget_theme: bibelot::Theme,
     /// The night light the display server should carry, overrides included.
     pub night_light: crate::settings::NightLightSettings,
 }
@@ -56,9 +48,7 @@ impl LoadedConfig {
             clipboard: ClipboardSettings::default(),
             frost: Frost::default(),
             menu: MenuEntry::default_menu(),
-            menu_sources: Rc::new(MenuSources::default()),
             widgets: Vec::new(),
-            widget_theme: bibelot::Theme::default(),
             night_light: crate::settings::NightLightSettings::default(),
         }
     }
@@ -142,35 +132,12 @@ impl ConfigLoader {
 
             MenuEntry::default_menu()
         });
-        // The dictionary and Orbit corpus are fallbacks, not a reason to
-        // refuse an otherwise valid configuration.  A missing or broken
-        // module leaves the shared Edit/View and window verbs in place.
-        let mut menu_sources = guile.load_menu_sources(&self.path).unwrap_or_else(|error| {
-            eprintln!(
-                "whelk: application menu sources could not be loaded: {error}; using shared menus only"
-            );
-
-            MenuSources::default()
-        });
-
-        // This is independent of Guile: a user can install an Orbit JSON map
-        // even when the Scheme modules are unavailable.
-        menu_sources.shortcut_maps = ShortcutMaps::load();
-
         // A desktop widget that cannot be read is not a reason to refuse the
         // shell: the bars it was placed around are still valid.
         let widgets = guile.load_widgets(&self.path).unwrap_or_else(|error| {
             eprintln!("whelk: desktop widgets could not be loaded: {error}; drawing none");
 
             Vec::new()
-        });
-
-        // The card theme is cosmetic: a module that cannot be read leaves the
-        // widgets built and the defaults in force.
-        let widget_theme = guile.load_widget_theme().unwrap_or_else(|error| {
-            eprintln!("whelk: widget theme could not be loaded: {error}; using the defaults");
-
-            bibelot::Theme::default()
         });
 
         // A night light that cannot be read leaves the shell usable and the
@@ -189,9 +156,7 @@ impl ConfigLoader {
             clipboard,
             frost,
             menu,
-            menu_sources: Rc::new(menu_sources),
             widgets,
-            widget_theme,
             night_light,
         })
     }

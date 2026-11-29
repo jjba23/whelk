@@ -230,14 +230,16 @@ click, and the command line a keybinding uses to open a surface.
 | a distribution package   | =maak deb-build=, =maak arch-build=, =maak rpm-build= or =xbps-src pkg whelk= |
 | the optional lock screen  | install [[https://github.com/jjba23/hasp][hasp]] separately; whelk finds it on =PATH= or through =HASP_BIN= |
 
-The bar surface and the launcher are separate projects too:
-[[https://github.com/jjba23/sill][Sill]] and
-[[https://github.com/jjba23/flit][Flit]].  WheLK carries pinned
-release snapshots of both under =rust/vendor=.  The bar now owns its own
-global menu, session and window tracking, taskbar, workspace strip, clock and
-Start menu, and can run without WheLK; WheLK supplies its remaining shell
-modules and the launcher's clipboard history, focused menus and shell actions.
-Neither project imports whelk.
+The bar, the launcher and the desktop cards are separate programs:
+[[https://github.com/jjba23/sill][Sill]],
+[[https://github.com/jjba23/flit][Flit]] and
+[[https://github.com/jjba23/bibelot][Bibelot]].  WheLK links none of them.
+It evaluates the settings, writes each program a snapshot in the runtime
+directory, starts it, and answers its questions over a Unix-domain-socket
+control bus: the bar's clicks, the launcher's clipboard history and shell
+actions, the cards' palette.  Any of the three can be updated, packaged or run
+on its own, and a shell without one keeps working and says which program it
+could not find.  [[file:docs/ipc.org][The control bus]] is the contract between them.
 
 [[file:docs/installation.org][Installation]] has the requirements, the separate hasp program that provides
 locking (and why PAM is not in whelk), the run-time tools whelk asks for, and

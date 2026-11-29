@@ -4,6 +4,8 @@
 
 Floating Golden Gate cards, described by the same file as the bar, placed in pixels and moved by their grip.
 
+The cards are [[https://github.com/jjba23/bibelot][Bibelot]], a separate program since 0.59.  WheLK evaluates =(desktop-widget ...)=, writes the placement and the first bar's skin into the widgets snapshot, and starts Bibelot; the cards' readings, their drag state and their =(bibelot theme)= module belong to that program.
+
 Desktop widgets are floating cards on the background layer, described by the
 same file that describes the bar.  The standard collection is one value:
 

@@ -4,6 +4,8 @@
 
 StatusNotifierItems on the bar: their icons, their own context menus, and the chevron for the ones that do not fit.
 
+The tray is a bar module, so it runs in [[https://github.com/jjba23/sill][Sill]] since 0.59.  The StatusNotifierWatcher host, the icons and the menus are that program's; WheLK only carries this page's configuration into the bar snapshot.
+
 =tray-module= reads the standard =RegisteredStatusNotifierItems= list and
 registers as a host, so an item that was already running -- JetBrains Toolbox,
 for one -- appears when the bar starts.  =#:max-items= (6) keeps that many on

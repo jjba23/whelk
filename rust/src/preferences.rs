@@ -26,13 +26,12 @@ use gtk4 as gtk;
 
 use crate::bar::{BarSettings, Edge, Layer};
 use crate::command;
-use crate::launcherkeys::LauncherKeys;
+use crate::launchercfg::{self, LauncherSettings};
 use crate::settings::{
     MAX_TEMPERATURE, MIN_TEMPERATURE, NightLightMode, NightLightSettings, SchemeValue,
 };
 use crate::sources;
 use crate::style;
-use flit::style::LauncherSettings;
 
 /// Typing in a field settles for this long before the value is written, so a
 /// slider drag or a sentence does not become one preference write per keystroke.
@@ -1597,9 +1596,9 @@ fn build_launcher_page(state: &Rc<State>, stack: &gtk::Stack) {
     );
     let stored = (state.callbacks.read)("launcher-default-mode");
     let selected = stored
-        .filter(|mode| LauncherKeys::is_mode(mode))
+        .filter(|mode| launchercfg::is_mode(mode))
         .unwrap_or_else(|| "app".to_owned());
-    let modes: Vec<&str> = crate::launcherkeys::MODES.to_vec();
+    let modes: Vec<&str> = launchercfg::MODES.to_vec();
     let labels: Vec<&str> = modes.iter().map(|mode| launcher_mode_label(mode)).collect();
 
     body.append(&start);
@@ -1619,11 +1618,9 @@ fn build_launcher_page(state: &Rc<State>, stack: &gtk::Stack) {
         "Type one of these at the start of the query to choose a mode; leave a field empty to \
          disable that key.",
     );
-    let defaults = LauncherKeys::new();
-
     body.append(&keys);
 
-    for mode in crate::launcherkeys::MODES {
+    for mode in launchercfg::MODES {
         // `app' is the mode with no key of its own: it is what is left when no
         // prefix is typed.
         if mode == "app" {
@@ -1631,8 +1628,8 @@ fn build_launcher_page(state: &Rc<State>, stack: &gtk::Stack) {
         }
 
         let key = format!("launcher-key-{mode}");
-        let prefix =
-            (state.callbacks.read)(&key).unwrap_or_else(|| defaults.prefix(mode).to_owned());
+        let prefix = (state.callbacks.read)(&key)
+            .unwrap_or_else(|| launchercfg::default_prefix(mode).to_owned());
         let subtitle = format!("Search {}.", launcher_mode_label(mode));
         let entry = row_entry(
             state,

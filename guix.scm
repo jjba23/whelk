@@ -109,9 +109,11 @@
     (synopsis "Wayland shell configured with GNU Guile Scheme")
     (description
      "Whelk is a Wayland shell built with GTK4 and @code{gtk4-layer-shell}.  Its
-status bar, floating widgets, launcher and notification service are described in
-GNU Guile Scheme: a bar is a list of modules, and every module is a reading plus
-the mouse actions on it.")
+status bar, launcher and desktop cards are described in GNU Guile Scheme: a bar
+is a list of modules, and every module is a reading plus the mouse actions on
+it.  The three surfaces are separate programs -- Sill, Flit and Bibelot -- that
+this package starts and drives over a control socket; it links none of them,
+and runs without any of them installed.")
     (license license:expat)))
 
 whelk

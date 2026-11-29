@@ -65,18 +65,22 @@ fn count_tests() -> usize {
         .sum()
 }
 
-/// The kinds the bar's factory table answers to.
+/// The kinds the shell can name in a status report.
+///
+/// The widgets themselves live in Sill now, so the table that decides what a
+/// page may promise is `status::KINDS`: the shell's own account of every kind
+/// it can explain, in the bar's order.
 fn module_kinds() -> usize {
-    let source = read("rust/src/barfactory.rs");
+    let source = read("rust/src/status.rs");
     let table = source
-        .split("const FACTORIES: &[(&str, ModuleFactory)] = &[")
+        .split("pub const KINDS: &[&str] = &[")
         .nth(1)
         .and_then(|rest| rest.split("];").next())
-        .expect("the factory table is declared in barfactory.rs");
+        .expect("the kind table is declared in status.rs");
 
     table
         .lines()
-        .filter(|line| line.trim_start().starts_with("(\""))
+        .filter(|line| line.trim_start().starts_with('"'))
         .count()
 }
 

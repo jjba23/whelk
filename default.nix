@@ -16,6 +16,12 @@
   gtk4-layer-shell,
   guile,
   hasp ? null,
+  # The surfaces are separate programs.  Pass them to have the wrapper put them
+  # on the shell's PATH; without them whelk runs, reports which program is
+  # missing, and every shell-owned pane still works.
+  sill ? null,
+  flit ? null,
+  bibelot ? null,
   wtype,
   curl,
   cava,
@@ -29,7 +35,7 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "whelk";
-  version = "0.58.0";
+  version = "0.60.0";
 
   src = lib.cleanSourceWith {
     src = ./.;
@@ -38,9 +44,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
       let
         base = baseNameOf (toString path);
       in
-      # Only the workspace's own build directories are dropped.  Vendored
-      # crates have fixtures in directories named target, and cargo refuses
-      # to build when those are missing.
+      # Only the workspace's own build directories are dropped.
       !(builtins.elem (toString path) [
         (toString ./target)
         (toString ./rust/target)
@@ -126,7 +130,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # from a wrapper would break the others.
   preFixup = ''
     makeWrapperArgs+=("''${gappsWrapperArgs[@]}")
-    makeWrapperArgs+=(--prefix PATH : ${lib.makeBinPath ([ wtype curl cava ] ++ lib.optional (hasp != null) hasp)})
+    makeWrapperArgs+=(--prefix PATH : ${lib.makeBinPath ([ wtype curl cava ] ++ lib.optional (hasp != null) hasp ++ lib.optional (sill != null) sill ++ lib.optional (flit != null) flit ++ lib.optional (bibelot != null) bibelot)})
     makeWrapperArgs+=(
       --set-default __EGL_VENDOR_LIBRARY_FILENAMES ${mesa}/share/glvnd/egl_vendor.d/50_mesa.json
       --set-default __GLX_VENDOR_LIBRARY_NAME mesa
@@ -161,7 +165,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
       $out/share/applications/org.jointhefreeworld.whelk.desktop
     mkdir -p $out/share/guile/site/3.0
     cp -r $src/scheme/whelk $out/share/guile/site/3.0/whelk
-    cp -r $src/rust/vendor/bibelot/scheme/bibelot $out/share/guile/site/3.0/bibelot
     cp -r $src/data/icons $out/share/icons
     install -Dm644 $src/README.org $out/share/doc/whelk/README.org
     install -Dm644 $src/LICENSE $out/share/licenses/whelk/LICENSE
