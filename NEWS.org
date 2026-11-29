@@ -9,6 +9,34 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.61.0 (2026-11-29)
+
+*** Changed
+
+- *Dusk, Mural and Chime configure themselves.*  The three background programs
+  read their own Scheme files with libguile now
+  (=~/.config/dusk/settings.scm=, =~/.config/mural/settings.scm=,
+  =~/.config/chime/settings.scm=), so the shell no longer translates its own
+  settings into their command lines.  WheLK starts each one with no arguments
+  and does not restart it when the shell's configuration changes: a save is the
+  program's own business, and it watches its own file.
+- =whelk --night-light= forwards =dusk --toggle= to the running daemon and
+  prints the answer it gave; =whelk --notifications= already forwarded to
+  =chime --toggle=.  The desktop menu's night-light row offers the toggle
+  instead of claiming to know whether the filter is on, because that state is
+  Dusk's.
+- WheLK's own =night-light= and =wallpaper= settings are read but no longer
+  drive anything.  They are the next keys to leave, together with the
+  preferences page that edits them; both are listed in the decommission plan in
+  this release's notes.
+
+*** Verified
+
+- The WheLK workspace suite (244 tests), =fmt= and =clippy=.
+- Chime, Mural and Dusk each pass their own =fmt=, =clippy= and suite, with a
+  new =config= test that reads a Scheme file without a display; Dusk's
+  =--toggle= was exercised end to end against a running daemon.
+
 ** v0.60.0 (2026-11-29)
 
 *** Changed

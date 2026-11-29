@@ -118,7 +118,6 @@ pub enum DesktopCommand {
 /// next time the desktop is right-clicked.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DesktopMenuState {
-    pub night_light: bool,
     pub inhibited: bool,
     pub widgets_visible: bool,
     pub widget_count: usize,
@@ -177,10 +176,6 @@ fn row(
     }
 }
 
-fn on_off(value: bool) -> &'static str {
-    if value { "On" } else { "Off" }
-}
-
 /// Build the menu the state asks for.  The order is the order a person looks
 /// for things in: what opens, the switches, the way out, the shell itself.
 pub fn sections(state: &DesktopMenuState) -> Vec<MenuSection> {
@@ -233,10 +228,12 @@ pub fn sections(state: &DesktopMenuState) -> Vec<MenuSection> {
             title: "Switches",
             note: String::new(),
             rows: vec![
+                // Dusk owns the night light and its state; the row forwards a
+                // toggle and does not claim to know whether it is on.
                 row(
                     "night-light",
                     "Night Light",
-                    on_off(state.night_light),
+                    "Toggle",
                     DesktopCommand::NightLight,
                 ),
                 row(
@@ -634,7 +631,6 @@ mod tests {
 
     fn state() -> DesktopMenuState {
         DesktopMenuState {
-            night_light: false,
             inhibited: false,
             widgets_visible: true,
             widget_count: 13,
@@ -705,7 +701,9 @@ mod tests {
                 .unwrap_or("")
         };
 
-        assert_eq!(detail("night-light"), "Off");
+        // The night light is Dusk's state, not the shell's, so its row offers
+        // the verb instead of claiming to know whether it is on.
+        assert_eq!(detail("night-light"), "Toggle");
         assert_eq!(detail("inhibit"), "Off");
         assert_eq!(detail("widgets"), "13 shown");
     }

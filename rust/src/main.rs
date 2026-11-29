@@ -41,7 +41,7 @@ Options:
   --session-menu         Open the built-in session menu
   --settings             Open the settings window
   --notifications, -n    Ask Chime to open or close the notification centre
-  --night-light          Ask Dusk to turn the night light on or off
+  --night-light          Ask the running Dusk to flip its night light
   --inhibit              Take or release the logind idle inhibitor
   --inhibit-reason TEXT  Why the inhibitor is held
   --idle-status          Explain the idle timer and inhibitor
@@ -124,15 +124,6 @@ fn run() -> Result<ExitCode, String> {
         println!("idle lock-after: {} s", loaded.idle_lock_after);
         println!("{}", loaded.clipboard.summary());
         println!("shell menu: {} row(s)", loaded.menu.len());
-        println!(
-            "night light: {}",
-            if loaded.night_light.enabled {
-                "enabled"
-            } else {
-                "off"
-            }
-        );
-
         return Ok(ExitCode::SUCCESS);
     }
 

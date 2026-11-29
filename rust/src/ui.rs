@@ -572,18 +572,9 @@ fn perform(
         }
         CliRequest::Notifications => crate::daemons::toggle_chime(),
         CliRequest::NightLight => {
-            let enabled = shell.borrow_mut().toggle_night_light();
-
-            match enabled {
-                Some(enabled) => say(
-                    command_line,
-                    &format!("night light: {}\n", if enabled { "on" } else { "off" }),
-                ),
-                None => say(
-                    command_line,
-                    "night light: unchanged (the override could not be saved)\n",
-                ),
-            }
+            // The night light is Dusk's own setting; the shell only forwards the
+            // verb and relays what the daemon answered.
+            say(command_line, &crate::daemons::toggle_dusk());
         }
         CliRequest::Preset(name) => {
             // "forget" is the one word that means "no preset": it clears the
@@ -653,7 +644,7 @@ fn perform_desktop_command(
         DesktopCommand::Lock => crate::hasp::lock(),
         DesktopCommand::Power(action) => command::spawn(action.command()),
         DesktopCommand::NightLight => {
-            shell.borrow_mut().toggle_night_light();
+            crate::daemons::toggle_dusk();
         }
         DesktopCommand::Inhibit => toggle_inhibit(None),
         DesktopCommand::Reload => shell.borrow_mut().reload(),
@@ -727,7 +718,7 @@ impl Shell {
         let shell_style = loaded.bars.first().cloned().unwrap_or_default();
         let network = NetworkPanel::new(application, &shell_style);
         let osd = Osd::new(application, &shell_style);
-        let daemons = Daemons::start(&loaded, &shell_style);
+        let daemons = Daemons::start();
 
         NetworkPanel::install(Some(network.clone()));
         Osd::install(Some(osd.clone()));
@@ -772,7 +763,6 @@ impl Shell {
                 let idle = idle();
 
                 DesktopMenuState {
-                    night_light: shell.loaded.night_light.enabled,
                     inhibited: idle
                         .as_ref()
                         .map(|idle| idle.is_inhibited())
@@ -867,7 +857,6 @@ impl Shell {
                 }
 
                 self.rebuild();
-                self.daemons.update(&self.loaded, &style);
             }
             Err(error) => {
                 eprintln!(
@@ -875,23 +864,6 @@ impl Shell {
                 );
             }
         }
-    }
-
-    /// Flip the night-light GUI preference and reload the shell, as the C
-    /// `--night-light` handler does.  `None` means the override was not saved.
-    fn toggle_night_light(&mut self) -> Option<bool> {
-        let enabled = !self.loaded.night_light.enabled;
-        let value = PreferenceValue::Bool(enabled);
-
-        if let Err(error) = self.loader.save_preference("night-light-enabled?", &value) {
-            eprintln!("whelk: could not save the night-light switch: {error}");
-
-            return None;
-        }
-
-        self.reload();
-
-        Some(enabled)
     }
 
     /// Switch the shell to a preset by name, or forget the remembered choice

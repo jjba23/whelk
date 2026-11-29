@@ -1,4 +1,4 @@
-whelk (0.60.0-1) unstable; urgency=medium
+whelk (0.61.0-1) unstable; urgency=medium
 
   * Rename whelk-bar to Sill and whelk-launcher to Flit across the crates,
     imports, vendored snapshots, CSS roots, documentation and repositories.
