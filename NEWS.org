@@ -9,6 +9,34 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v1.0.0 (2026-11-29) -- decommissioned
+
+*** Removed
+
+- *The shell is gone.*  Bars, launcher, desktop cards, notifications, wallpaper,
+  night light and the lock screen are seven independent programs (Sill, Flit,
+  Bibelot, Hasp, Chime, Mural, Dusk), each a binary with its own Scheme settings
+  file and its own libguile reader.  Nothing links anything else and no process
+  is needed to configure another.
+- The control bus and every snapshot (:0.60.0-0.61.0=): each program reads its
+  own file and watches it, so nothing has to be told, and clicks that used to
+  ask the shell now spawn the program they need.
+- The clipboard history, network panel, settings window, volume/brightness HUD,
+  desktop right-click menu, idle inhibitor and presets.  Clipboard history is
+  delegated to =cliphist= and =wl-copy= inside Flit's clipboard mode, which
+  reports itself unavailable when those tools are absent.
+- =orbit.scm= and =menudict.scm= moved to Sill, which owns the menu producer;
+  the rest of =scheme/whelk= (the bar, widget and launcher languages) is now
+  each program's own =(<program> config)=.
+- =rust/src= (20,806 lines), =scheme/whelk= (23,348 lines), the workspace, the
+  packaging recipes and the manual.
+
+*** Verified before removal
+
+- The last shell release, 0.61.0, passed its full suite (244 tests), =fmt= and
+  =clippy=; Sill 0.6.0, Flit 0.5.0, Bibelot 0.4.0, Hasp 0.3.0, Chime/Mural/Dusk
+  0.2.0 each pass theirs on their own.
+
 ** v0.61.0 (2026-11-29)
 
 *** Changed

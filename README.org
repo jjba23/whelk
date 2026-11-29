@@ -1,352 +1,67 @@
-#+title: whelk
-#+subtitle: a Wayland shell whose configuration is a Scheme program
-#+author: Josep Jesus Bigorra Algaba
-#+email: jjbigorra@gmail.com
-#+language: en
-#+options: toc:nil num:nil html-style:nil
-#+HTML_HEAD: <link rel="stylesheet" type="text/css" href="https://jointhefreeworld.org/static/css/jointhefreeworld.css" />
+#+title: Whelk is decommissioned
+#+options: toc:nil
 
-[[https://img.shields.io/badge/language-Rust-dea584.svg]] [[https://jointhefreeworld.org/ggg/dist/gtk4.svg]] [[https://jointhefreeworld.org/ggg/dist/scheme-guile.svg]] [[https://img.shields.io/badge/build-Cargo-dea584.svg]] [[https://jointhefreeworld.org/ggg/dist/gnu-guix.svg]] [[https://jointhefreeworld.org/ggg/dist/maak.svg]]
-[[https://github.com/jjba23/whelk/actions/workflows/ci.yml/badge.svg]] [[https://img.shields.io/badge/license-MIT-2ea44f.svg]] [[https://jointhefreeworld.org/ggg/dist/jointhefreeworld-org.svg]]
+Whelk was a Wayland shell: a bar, floating widgets, a launcher, notifications,
+a lock screen, a wallpaper engine, a night light and a clipboard, configured in
+GNU Guile Scheme.
 
-#+begin_quote
-An ordinary shell or status bar is a compiled artefact with a settings file in front of
-it.
+It is gone.  Every surface it used to own is now its own program with its own
+Scheme settings file, its own libguile reader, its own binary, release and
+package.  Nothing links anything else and nothing needs a shell process.
 
-whelk is a shell powered by Lisp, with Rust core, and what renders on screen is the result of evaluating a Lisp (Guile) program you can rewrite while it runs.
-#+end_quote
+* The seven programs
 
-#+attr_html: :width 128 :alt the whelk logo: a whelk shell drawn in SVG
-[[file:data/icons/hicolor/scalable/apps/org.jointhefreeworld.whelk.svg]]
+| Program   | What it is                                    | Settings file                              |
+|-----------+-----------------------------------------------+--------------------------------------------|
+| [[https://github.com/jjba23/sill][Sill]]      | the bar: modules, global menu, taskbar, tray   | =$XDG_CONFIG_HOME/sill/settings.scm=         |
+| [[https://github.com/jjba23/flit][Flit]]      | the launcher: modes, ranking, clipboard mode   | =$XDG_CONFIG_HOME/flit/settings.scm=         |
+| [[https://github.com/jjba23/bibelot][Bibelot]]   | the desktop cards                              | =$XDG_CONFIG_HOME/bibelot/settings.scm=      |
+| [[https://github.com/jjba23/hasp][Hasp]]      | the lock screen and authenticator              | =$XDG_CONFIG_HOME/hasp/settings.scm=         |
+| [[https://github.com/jjba23/chime][Chime]]     | notifications and the notification centre      | =$XDG_CONFIG_HOME/chime/settings.scm=        |
+| [[https://github.com/jjba23/mural][Mural]]     | the wallpaper engine                           | =$XDG_CONFIG_HOME/mural/settings.scm=        |
+| [[https://github.com/jjba23/dusk][Dusk]]      | the night light                                | =$XDG_CONFIG_HOME/dusk/settings.scm=         |
 
-whelk is a *Wayland shell*: status bar, launcher, search, HUD, Wi-Fi, Bluetooth, floating desktop widgets and more, with Dusk, Mural and Chime as separate desktop daemons.  It is written in Rust with [[https://gtk.org/][GTK4]] and =gtk4-layer-shell=, and it is configured declaratively in Lisp: *[[https://www.gnu.org/software/guile/][GNU Guile Scheme]]* --
-in S-expressions, rather than in JSON plus a CSS file.
+* A session
 
-It's a programmable flexible shell you can *program*: modules are values, a bar is a list, the settings file is
-evaluated rather than parsed, and the REPL in the running shell is the same
-environment the configuration lives in.
-
-- 📖 *API reference:* [[https://jointhefreeworld.org/api-docs/whelk/index.html][Whelk API reference]]
-- 🐚 *Read the source, file an issue, send a PR:*
-  [[https://github.com/jjba23/whelk][github.com/jjba23/whelk]]
-- 📦 *Install it:* from the [[https://github.com/jjba23/guix-jointhefreeworld][jointhefreeworld Guix channel]], with Nix, with
-  Cargo, or from the =packaging/= recipes
-- 🧭 *Where it is going:* [[file:VISION.md][the vision]] -- the direction, the engineering principles and what whelk refuses to be
-- 📚 *Hack on it:* [[file:docs/development.org][the development guide]] for the conventions, the tests and the house rules
-- 📰 *Follow what changed:* [[file:NEWS.org][the news]]
-- 🤖 *Know the rules of the road:* [[file:AI_POLICY.md][the AI policy]]
-- ☕ *Support the work:* [[https://bmc.link/jjbigorra][buying me a cup of coffee]]
-
-#+TOC: headlines 2
-
-------------------
-
-* What whelk is
-:PROPERTIES:
-:CUSTOM_ID: what
-:END:
-
-A shell is the layer between you and the session: it tells you what the machine
-is doing, and it is where you ask for things.  whelk does that with one binary.
-
-| You have                                    | whelk gives you                                                     |
-|---------------------------------------------+---------------------------------------------------------------------|
-| niri, sway, Hyprland, river, an X11 desktop | a bar that docks itself, reserves its edge and stays out of the way |
-| a Waybar =config.jsonc=                       | a =settings.scm= that is evaluated, not parsed                        |
-| a =style.css=                                 | bar keys for colour, font and radius, plus =#:css= for the rest       |
-| nm-applet, Blueman                          | a Wi-Fi and Bluetooth panel behind the bar's own modules            |
-| a menu bar on Wayland                       | the focused application's own menus, where a menu bar puts them     |
-| desktop widgets                             | declaratively configured desktop widgets                            |
-
-Saving the settings file rebuilds the bar in place -- no restart, no relogin.
-Everything else (the panels and the launcher) is the same kind of surface as a
-bar, so the next thing whelk grows does not have to
-re-learn layer-shell.
-
-[[file:resources/img/screen-2026-11-24_08-18-12-54562.png]]
-
-
-* Features
-:PROPERTIES:
-:CUSTOM_ID: features
-:END:
-
-- *A bar that is a data structure.* A bar is a name, an edge, a thickness and
-  three lists of modules.  Every colour, font and radius is optional, so a bare
-  =(bar)= is still readable; see [[file:docs/configuration.org][the bar keys]].
-- *A night light, run by Dusk.*  =(night-light ...)= is translated into the
-  command line of the separate =dusk= program: a temperature, a clock window
-  and a fade.  WheLK starts Dusk with the shell, restarts it when the setting
-  changes, and =whelk --night-light= flips its switch from a compositor
-  keybinding.  The skin is the same on every window because Dusk warms the
-  display itself.
-- *A wallpaper, run by Mural.*  =(wallpaper-settings ...)= points at
-  directories or files, chooses a transition (=crossfade=, =fade=, four
-  slides, =zoom= or none), a fit, optional Ken Burns motion, video and a
-  rotation interval in seconds.  The separate =mural= program owns the
-  background surface; WheLK only starts and restarts it when the policy
-  changes.  See [[file:docs/wallpaper.org][Wallpaper]].
-- *Desktop widgets, also data.*  Your usual widgets like Clock,
-  Calendar, Weather, Batteries, Notes, Reminders, World Clock, Stocks, Now
-  Playing, Visualizer, Media, Photos, Files, News and System -- are floating GTK4 surfaces
-  described by =(desktop-widget ...)= records.  Weather, Stocks and News fetch
-  live data, the player card speaks MPRIS, Photos reads a folder and Files reads
-  the desktop's recent documents; every card can be moved, resized, restyled or
-  replaced by a command-backed =custom= widget from =settings.scm=.  A right
-  click on the wallpaper opens the desktop menu: launcher modes, the shell's
-  switches, the session verbs and a reload; see [[file:docs/widgets.org][Desktop widgets]].
-- *Twenty-four module kinds, one shape.* Clock, CPU, memory, battery, backlight,
-  audio, power profile, workspaces, focused window, keyboard layout, Caps Lock,
-  a character picker, Wi-Fi, Bluetooth, the clipboard, tray, the shell menu, the
-  global menu, the window list, the player, its transport buttons, the idle
-  inhibitor, =custom-module=, and
-  =scheme-module= for a Guile procedure that returns a widget.  All of them take the same keyword
-  options: an icon, a format, an interval, a tooltip and six mouse actions.
-- *The configuration is a program.* =settings.scm= is evaluated, not parsed:
-  bars can be built with =map=, a module list can be computed, and a settings
-  file may define procedures of its own.
-- *Hot reload, and a REPL.* The settings directory is watched; saving rebuilds
-  every bar.  Ask for a socket REPL and evaluate forms in the running shell.
-- *A global menu in the bar.* The machine's own menu behind the
-  whelk (where the apple is), then that application's =File=/=Edit=/=View=.
-  The shell menu is configuration --
-  =About This System=, =Control Panel=, =Software=, a live =Recent Items=
-  submenu, =Force Quit=, sleep/restart/shut down, lock and log out, then the
-  launcher, a reload and the way out -- written with =(menu-item ...)=,
-  =(menu-separator)= and =(menu-submenu ...)= in the settings file, so it is a
-  value a reload away from being on screen.  The network, Bluetooth and
-  notification panels have their own modules, CLI flags and keybindings and do
-  not need a second home in the session menu.
-- *The focused application's menus, from six producers.* Its own
-  =File=/=Edit=/=View= where it publishes a menubar over D-Bus -- both
-  =org.gtk.Menus= (GTK) and =com.canonical.dbusmenu= (Qt, KDE, appmenu
-  registrars) -- else the same tree read through AT-SPI, the accessibility bus
-  GTK, Qt and Electron applications already expose; else a command the
-  configuration names, else the documented shortcuts of ninety-five
-  applications, each entry showing its chord and typing it; File also carries
-  =Close Window= and =New Window= from the desktop entry's =Exec= whenever it
-  has one; and =Window= holds the compositor's arranging verbs -- maximize,
-  float, move and full screen.  Emacs multi-key chords such as =C-x C-s= are
-  sequences, shown and typed chord by chord.  Never an invented menu.
-- *A tray that shows what is running.* StatusNotifierItems -- JetBrains
-  Toolbox, network applets, chat clients -- over the standard
-  =RegisteredStatusNotifierItems= list, with a chevron for icons beyond
-  =#:max-items=, and each icon's own =com.canonical.dbusmenu= context menu in a
-  whelk popover: =AboutToShow= first, then =GetLayout=, then =Event(id,
-  "clicked")= for the row chosen.  An applet's =IconThemePath= is searched
-  before the desktop icon theme, so an app that ships a colour icon does not
-  turn into a black monochrome glyph on a dark bar.
-- *A HUD for the two dials.* A volume or brightness change raises a small
-  bottom-centre card with the glyph, the reading's name, a bar and the number. It wears the bar's palette and
-  accent, so it belongs to the same desktop.
-- *A clipboard history with an off switch.* =wl-paste --watch= feeds a
-  de-duplicated list of text, rich text, images and copied files; =whelk
-  --clipboard= (or the =;= prefix) puts any copy back, and the default bar's
-  =clipboard-module= opens that picker on a click and its history controls on a
-  right click.  Entries can be pinned (=Ctrl+P=), deleted (=Ctrl+Delete=, with
-  =Ctrl+Z= to undo), paused, cleared or expired; a password manager's secret
-  hint is honoured.  Memory is bounded, persistence is opt-in and can be a
-  pinned-only vault, and the whole history can be cleared when the session
-  locks.
-- *A menu bar you can search.* =whelk --launcher-mode=menuitem= (prefix =:=)
-  lists every entry of the focused application's live menus with its path and
-  chord -- the Help menu's search field, for menus that came from GTK,
-  DBusMenu, a script or the dictionary -- and choosing one does what clicking
-  it in the bar does.
-- *An About window that describes the machine.* =About This System= opens an
-  opaque card with the host name, system, processor model and thread count,
-  memory (total and available), display, disk (free, total and used percent),
-  kernel, session and protocol, and uptime.  The whole report is one Ctrl+C or
-  one Copy away, and a Settings button goes straight to whelk's own window.
-- *A right half that folds instead of overflowing.* When the readings no
-  longer fit, the trailing modules move behind a =+N= count and keep updating
-  and clicking there.  A bar can also keep a deliberate shelf: modules named by
-  =#:overflow= sit behind the row's one chevron and open horizontally on a
-  click, closed by default.
-- *Notifications, run by Chime.* The separate =chime= program owns
-  =org.freedesktop.Notifications= when nothing else does: toasts top right, a
-  centre grouped by application, actions as buttons and persistence.  WheLK
-  starts Chime with the shell and =whelk --notifications= asks it to open or
-  close the centre.
-- *The network where the applets were.* Wi-Fi access points with signal and a
-  lock, a radio switch, a rescan, a password prompt in the panel itself, and
-  Bluetooth pairing state -- all through =nmcli= and =bluetoothctl=, the
-  scripting surface those projects ship.
-- *A launcher, not a second program.* Applications, windows, commands with
-  =$PATH= completion, arithmetic, files, the web, ssh hosts, closing a window
-  and menus a command generates -- its script protocol, icons and rows that are
-  shown but never chosen -- in one overlay with one fuzzy matcher.  The card
-  resizes from its lower-right grip, and its Icons and Text buttons zoom without
-  changing the bar's own typography.
-- *Twelve themes, and no borrowed marks.* =glass-2001= through =tinted-2024=,
-  plus =frost=, =ember=, =mocha=, =midnight=, =sandstone= and =void=: materials
-  and years, not products.  The built-in bar wears =gloss-2007=: dark graphite
-  glass, a highlight across the top, and a square, black-hairlined menu bar.
-- *Sessions are asked, not assumed.* niri, sway, Hyprland, river and X11 each
-  get their own integration; what a session cannot do goes quiet, with one line
-  in the log saying why, instead of an error per frame.  Hyprland answers over
-  =hyprctl=, JSON like niri's, including its workspaces and the active workspace
-  on each monitor.  river answers over =riverctl= for the window actions it can
-  carry out, and its focused view arrives as a push on the =river-status=
-  Wayland protocol; whelk binds that protocol over its own connection.  River
-  publishes the title there, not an application id, so ={app-id}= stays empty
-  rather than being guessed.
-- *Boring where it counts.* =-D warnings=, unit tests for the pure halves, a Guile
-  suite that pins the built-in bar, a hermetic Guix build, and CI that runs the
-  same task you do.
-
-* Quick start
-:PROPERTIES:
-:CUSTOM_ID: quick-start
-:END:
-
-Five commands and you are looking at your own bar:
+Start the ones you want from your compositor or a systemd user unit.  A
+minimal niri/sway session:
 
 #+begin_src sh
-  guix install whelk
-  mkdir -p ~/.config/whelk
-  cp settings/settings.scm ~/.config/whelk/settings.scm
-  whelk &            # or: whelk --quit, to replace a running one
-  $EDITOR ~/.config/whelk/settings.scm
+  exec sill
+  exec flit          # resident, or start it per use: flit --mode app
+  exec bibelot
+  exec chime
+  exec mural
+  exec dusk
+  exec hasp --watch  # locks the session when logind says so
 #+end_src
 
-Save the file and the bar changes; move a module from =#:right= to =#:left=
-and save again, and it moves.  With no settings file at all you get the built-in
-default bar, so the first start is never a blank screen.
+* What replaced what
 
-[[file:docs/getting-started.org][Getting started]] continues from there: what the first screen is made of, what to
-click, and the command line a keybinding uses to open a surface.
+| Whelk command            | Now                                  |
+|--------------------------+--------------------------------------|
+| =whelk --launcher=         | =flit --mode app=                      |
+| =whelk --clipboard=        | =flit --mode clipboard=                |
+| =whelk --notifications=    | =chime --toggle=                       |
+| =whelk --night-light=      | =dusk --toggle=                        |
+| =whelk --lock=             | =hasp=                                 |
+| =whelk --reload=           | save the file; each program watches it |
+| =whelk --settings=         | =$EDITOR= on the program's settings file |
+| =whelk --status=           | =<program> --status= / =--print-config=  |
 
-* Install
-:PROPERTIES:
-:CUSTOM_ID: install
-:END:
+* What was deleted, not moved
 
-| Route                    | Command                                                              |
-|--------------------------+----------------------------------------------------------------------|
-| the jointhefreeworld channel | =guix install whelk=, from [[https://github.com/jjba23/guix-jointhefreeworld][the channel]]                        |
-| Nix                      | =nix-build -E 'with import <nixpkgs> {}; callPackage ./default.nix {}'= |
-| from source              | =cargo build -p whelk-rs --release=, then =cargo xtask install=       |
-| a distribution package   | =maak deb-build=, =maak arch-build=, =maak rpm-build= or =xbps-src pkg whelk= |
-| the optional lock screen  | install [[https://github.com/jjba23/hasp][hasp]] separately; whelk finds it on =PATH= or through =HASP_BIN= |
+The clipboard history, the network panel, the settings window, the volume and
+brightness HUD, the desktop right-click menu, the idle inhibitor, the presets
+and the control bus.  Clipboard history is delegated: [[https://github.com/sentriz/cliphist][cliphist]] plus =wl-copy=
+back the launcher's clipboard mode when they are installed, and the mode says it
+is unavailable when they are not.
 
-The bar, the launcher and the desktop cards are separate programs:
-[[https://github.com/jjba23/sill][Sill]],
-[[https://github.com/jjba23/flit][Flit]] and
-[[https://github.com/jjba23/bibelot][Bibelot]].  WheLK links none of them.
-It evaluates the settings, writes each program a snapshot in the runtime
-directory, starts it, and answers its questions over a Unix-domain-socket
-control bus: the bar's clicks, the launcher's clipboard history and shell
-actions, the cards' palette.  Any of the three can be updated, packaged or run
-on its own, and a shell without one keeps working and says which program it
-could not find.  [[file:docs/ipc.org][The control bus]] is the contract between them.
+The global-menu corpus (=orbit.scm=, =menudict.scm=) moved to Sill, which owns
+the menu producer.  The rest of this repository's history is the record of how
+the shell was built; the code is not maintained.
 
-[[file:docs/installation.org][Installation]] has the requirements, the separate hasp program that provides
-locking (and why PAM is not in whelk), the run-time tools whelk asks for, and
-how to stop a running shell.
+* History
 
-* Documentation
-:PROPERTIES:
-:CUSTOM_ID: documentation
-:END:
-
-The manual lives in [[file:docs/index.org][docs/]], one document per subject.  The
-[[file:docs/index.org][index]] also has reading paths -- using it, hacking on it, where it is going,
-and something is wrong.  [[file:VISION.md][VISION.md]] is the long view: what the project is
-trying to become, the principles a patch is measured against, and what it
-deliberately is not.
-
-| Document                                   | Answers                                                    |
-|--------------------------------------------+------------------------------------------------------------|
-| [[file:VISION.md][Vision]]                                  | direction, engineering principles, non-goals               |
-| [[file:docs/getting-started.org][Getting started]]                            | first bar, first clicks, talking to the running shell      |
-| [[file:docs/installation.org][Installation]]                               | requirements, linkage, Guix, Nix, packages, starting       |
-| [[file:docs/configuration.org][Configuration]]                              | =settings.scm=, bar keys, GUI overrides, presets, the REPL   |
-| [[file:docs/modules.org][Modules]]                                    | the module kinds and the options they take                 |
-| [[file:docs/widgets.org][Desktop widgets]]                            | the Golden Gate cards, placement, dragging, the desktop menu |
-| [[file:docs/themes.org][Themes]]                                     | the twelve palettes                                       |
-| [[file:docs/materials.org][Materials]]                                  | frosted glass and the compositor's layer rules            |
-| [[file:docs/menus.org][Menus]]                                      | the shell menu and the global menu                         |
-| [[file:docs/launcher.org][The launcher]]                               | the eleven modes, geometry, the menu script protocol       |
-| [[file:docs/clipboard.org][The clipboard]]                              | what is stored, memory, persistence, locking               |
-| [[file:docs/notifications.org][Notifications]]                              | Chime, the separate notification daemon                     |
-| [[file:docs/network.org][The network panel]]                          | Wi-Fi and Bluetooth through nmcli and bluetoothctl         |
-| [[file:docs/tray.org][The tray]]                                   | StatusNotifierItems and their own menus                    |
-| [[file:docs/lock-screen.org][The lock screen]]                            | the optional hasp program, its lookup and the shell's side of the contract |
-| [[file:docs/idle.org][Idle and inhibitors]]                        | the one idle timer and why the screen blanked              |
-| [[file:docs/sessions.org][Sessions]]                                  | niri, sway, Hyprland, river, X11: what each one can do     |
-| [[file:docs/parity.org][Parity with Waybar]]                        | the reference bar, module by module                        |
-| [[file:docs/architecture.org][Architecture]]                              | the source tree, the Scheme boundary, how a bar is drawn   |
-| [[file:docs/lifecycle.org][Lifecycles]]                                | startup, reload, refresh, lock, shutdown                   |
-| [[file:docs/development.org][Development]]                               | Rust conventions, test layers, unsafe policy, debugging      |
-| [[file:docs/releasing.org][Releasing]]                                 | verification gates, what =publish= does, channel handoff     |
-| [[file:docs/packaging.org][Packaging]]                                 | the four recipes and the installed layout                  |
-| [[file:docs/known-limits.org][Known limits]]                               | what whelk deliberately cannot do                          |
-| [[file:docs/roadmap.org][Status and roadmap]]                        | what works today and what comes next                       |
-| [[file:docs/contributing.org][Contributing]]                              | bug reports, patches, new modules                           |
-
-** The Scheme API reference
-:PROPERTIES:
-:CUSTOM_ID: the-scheme-api-reference
-:END:
-
-The manual above is written by hand.  ~maak docs~ adds the other half: dokgen
-reads ~scheme/whelk~ and writes a chapter documenting every exported procedure
-with its docstring, and texi2any renders it to ~doc/api-dist/index.html~.  It
-documents the Scheme layer only -- the Rust crates are ~cargo doc~'s business --
-and it replaces none of the manual, because the chapter is generated into
-~doc/api~ while the pages stay where they are.
-
-Loading a settings file, from the path to the bars the shell draws:
-
-#+attr_html: :width 720 :alt Loading a settings file: path, a fresh module, the evaluation, and what happens when it raises
-[[file:resources/diagrams/settings-load.svg]]
-
-The diagram's source is ~resources/diagrams/settings-load.mmd~; ~maak diagrams~
-re-renders the SVG beside it.
-
-* Status and roadmap
-:PROPERTIES:
-:CUSTOM_ID: status
-:END:
-
-The shell is usable every day: the bar, its twenty-four module kinds, the
-launcher, notifications through Chime, the network panel, the clipboard, the
-lock screen, the idle manager and the desktop widgets all work, on the sessions
-that support them.  [[file:docs/roadmap.org][Status and roadmap]] has the table and the next pieces,
-[[file:docs/known-limits.org][known limits]] has the honest ceilings, and [[file:NEWS.org][NEWS.org]] has the history
-release by release.
-
-* License
-:PROPERTIES:
-:CUSTOM_ID: license
-:END:
-
-whelk and all of its source code are free software, licensed under the
-[[https://opensource.org/license/mit][MIT License]].  The documentation and the
-examples, including this document, are under the same licence.
-
-The full text ships with the project in [[file:LICENSE][LICENSE]].
-
-#+begin_quote
-Copyright © Josep Bigorra <jjbigorra@gmail.com>
-#+end_quote
-
-------------------
-
-* About this project
-:PROPERTIES:
-:CUSTOM_ID: about
-:END:
-
-- 🐚 *Read the source:* [[https://github.com/jjba23/whelk][github.com/jjba23/whelk]]
-- 📰 *Read the news:* [[file:NEWS.org][NEWS.org]]
-- 📚 *Read the manual:* [[file:docs/index.org][docs/]]
-- 🤖 *Know the rules of the road:* [[file:AI_POLICY.md][AI_POLICY.md]]
-- 📦 *Install from the channel:* [[https://github.com/jjba23/guix-jointhefreeworld][guix-jointhefreeworld]]
-- ☕ *Support the work:* [[https://bmc.link/jjbigorra][buying me a cup of coffee]]
-
-~whelk~ is part of the [[https://jointhefreeworld.org/][jointhefreeworld]] family of small, readable,
-self-hostable free software, alongside
-[[https://codeberg.org/jjba23/byggsteg][byggsteg]],
-[[https://github.com/jjba23/lambdock][lambdock]] and friends.
+[[file:NEWS.org][NEWS.org]] carries the release notes up to 0.61.0 and the final entry that
+records the decommission.
